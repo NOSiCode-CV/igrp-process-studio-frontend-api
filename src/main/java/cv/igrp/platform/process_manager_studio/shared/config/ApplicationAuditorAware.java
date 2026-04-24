@@ -1,43 +1,54 @@
 package cv.igrp.platform.process_manager_studio.shared.config;
 
+import java.util.Optional;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.AuditorAware;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
-
-import java.util.Optional;
+import org.springframework.security.oauth2.jwt.Jwt;
 
 public class ApplicationAuditorAware implements AuditorAware<String> {
 
-  @Value("${spring.profiles.active}")
+  @Value("${spring.profiles.active:}")
   private String activeProfile;
+
+  private static final String SYSTEM_FALLBACK = "system-bot@nosi.cv";
 
   @Override
   public Optional<String> getCurrentAuditor() {
     var preferredUsername = getPreferredUsername();
-    return Optional.of(preferredUsername);
+    return Optional.ofNullable(preferredUsername).filter(s -> !s.isBlank());
+  }
+
+  /**
+   * Retrieves a username for auditing purposes.
+   * Priority:
+   * 1) preferred_username claim from JWT if present
+   * 2) Authentication#getName() if an Authentication exists
+   * 3) Fallback to system account (non-empty in non-dev/staging)
+   */
+  public String getPreferredUsername() {
+
+    Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+
+    if (authentication instanceof org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken jwtAuth) {
+      Jwt jwt = jwtAuth.getToken();
+      String preferred = jwt.getClaimAsString("preferred_username");
+      if (preferred != null && !preferred.isBlank()) {
+        return preferred;
+      }
     }
 
-    /**
-    * Retrieves the preferred username from the JWT token in the security context.
-    *
-    * @return preferred username
-    * @throws IllegalStateException if the JWT token is not found in the security context
-    */
-    public String getPreferredUsername() {
-
-    if ("development".equals(activeProfile) || "staging".equals(activeProfile)) {
-    return "";
+    if (authentication != null) {
+      String name = authentication.getName();
+      if (name != null && !name.isBlank()) {
+        return name;
+      }
     }
 
-    var authentication = SecurityContextHolder.getContext().getAuthentication();
+    // As a last resort, return a stable system value so auditing doesn't break background processing
+    return SYSTEM_FALLBACK;
+  }
 
-    if (authentication == null || !authentication.isAuthenticated()
-    || "anonymousUser".equals(authentication.getPrincipal())) {
-    // Fallback when no user is authenticated (e.g., server-generated records)
-    return "system";
-    }
-
-    return authentication.getName();
-    }
-
-    }
+}
