@@ -5,6 +5,7 @@ import cv.igrp.framework.stereotype.IgrpQueryHandler;
 import cv.igrp.platform.process_manager_studio.project.application.dto.ProjectResponseDTO;
 import cv.igrp.platform.process_manager_studio.project.domain.repository.ProjectRepository;
 import cv.igrp.platform.process_manager_studio.project.infrastructure.mappers.ProjectMapper;
+import cv.igrp.platform.process_manager_studio.shared.application.service.UserProfileResolverService;
 import cv.igrp.platform.process_manager_studio.shared.domain.exceptions.IgrpResponseStatusException;
 import cv.igrp.platform.process_manager_studio.shared.domain.valueobject.ProjectId;
 import org.slf4j.Logger;
@@ -19,23 +20,25 @@ public class GetProjectByIdQueryHandler implements QueryHandler<GetProjectByIdQu
 
   private final ProjectMapper projectMapper;
   private final ProjectRepository projectRepository;
+  private final UserProfileResolverService userProfileResolverService;
 
-
-  public GetProjectByIdQueryHandler(ProjectMapper projectMapper, ProjectRepository projectRepository) {
-
+  public GetProjectByIdQueryHandler(ProjectMapper projectMapper, ProjectRepository projectRepository, UserProfileResolverService userProfileResolverService) {
     this.projectMapper = projectMapper;
     this.projectRepository = projectRepository;
+    this.userProfileResolverService = userProfileResolverService;
   }
 
-   @IgrpQueryHandler
+  @IgrpQueryHandler
   public ResponseEntity<ProjectResponseDTO> handle(GetProjectByIdQuery query) {
     var projectId = ProjectId.of(query.getProjectId());
 
     var project = projectRepository.findByIdWithAllProcessAndLatestDeployedProcess(projectId)
         .orElseThrow(() -> IgrpResponseStatusException.notFound("Project not found with id: " + projectId.identifier().value()));
 
-    return ResponseEntity.ok(projectMapper.toResponseDTO(project));
+    var dto = projectMapper.toResponseDTO(project);
+    dto.setCreatedBy(userProfileResolverService.resolveByUsername(project.getCreatedBy()));
 
+    return ResponseEntity.ok(dto);
   }
 
 }

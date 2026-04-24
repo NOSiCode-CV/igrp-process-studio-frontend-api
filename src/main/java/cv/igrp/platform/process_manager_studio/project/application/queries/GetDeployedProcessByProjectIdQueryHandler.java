@@ -60,6 +60,7 @@ public class GetDeployedProcessByProjectIdQueryHandler implements QueryHandler<G
          project.getDescription(),
          project.isActive(),
          project.getAppCode(),
+         project.getCreatedBy(),
          filteredProcesses
      );
 

@@ -60,6 +60,7 @@ public class GetProcessHistoryByProjectIdQueryHandler implements QueryHandler<Ge
          project.getDescription(),
          project.isActive(),
          project.getAppCode(),
+         project.getCreatedBy(),
          filteredProcesses
      );
 

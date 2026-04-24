@@ -111,6 +111,7 @@ public class ProcessDefinitionMapper {
         entity.getTitle(),
         entity.getDescription(),
         entity.isLatest(),
+        entity.getCreatedBy(),
         processVariables
     );
   }

@@ -7,6 +7,7 @@ import cv.igrp.platform.process_manager_studio.project.application.dto.WrapperLi
 import cv.igrp.platform.process_manager_studio.project.domain.filter.ProjectFilter;
 import cv.igrp.platform.process_manager_studio.project.domain.repository.ProjectRepository;
 import cv.igrp.platform.process_manager_studio.project.infrastructure.mappers.ProjectMapper;
+import cv.igrp.platform.process_manager_studio.shared.application.service.UserProfileResolverService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
@@ -21,32 +22,45 @@ public class GetProjectsQueryHandler implements QueryHandler<GetProjectsQuery, R
 
   private final ProjectMapper projectMapper;
   private final ProjectRepository projectRepository;
+  private final UserProfileResolverService userProfileResolverService;
 
-  public GetProjectsQueryHandler(ProjectMapper projectMapper, ProjectRepository projectRepository) {
-
+  public GetProjectsQueryHandler(ProjectMapper projectMapper, ProjectRepository projectRepository, UserProfileResolverService userProfileResolverService) {
     this.projectMapper = projectMapper;
     this.projectRepository = projectRepository;
+    this.userProfileResolverService = userProfileResolverService;
   }
 
-   @IgrpQueryHandler
+  @IgrpQueryHandler
   public ResponseEntity<WrapperListaProjectDTO> handle(GetProjectsQuery query) {
 
-     ProjectFilter filter = ProjectFilter.builder()
-          .appCode(query.getAppCode())
-          .pageNumber(Integer.parseInt(query.getPageNumber()))
-          .pageSize(Integer.parseInt(query.getPageSize()))
-          .build();
+    ProjectFilter filter = ProjectFilter.builder()
+        .appCode(query.getAppCode())
+        .pageNumber(Integer.parseInt(query.getPageNumber()))
+        .pageSize(Integer.parseInt(query.getPageSize()))
+        .build();
 
+    var projectList = projectRepository.findAll(filter);
 
-    List<ProjectResponseDTO> projects = projectRepository.findAll(filter).stream()
-        .map(projectMapper::toResponseDTO)
+    var usernames = projectList.stream()
+        .map(p -> p.getCreatedBy())
+        .filter(u -> u != null && !u.isBlank())
         .toList();
 
-     var wrapperListaProjectDTO = new WrapperListaProjectDTO();
-     wrapperListaProjectDTO.setContent(projects);
-     wrapperListaProjectDTO.setPageNumber(filter.getPageNumber());
-     wrapperListaProjectDTO.setPageSize(filter.getPageSize());
-     wrapperListaProjectDTO.setTotalElements((long) projects.size());
+    var profiles = userProfileResolverService.resolveByUsernames(usernames);
+
+    List<ProjectResponseDTO> projects = projectList.stream()
+        .map(p -> {
+          var dto = projectMapper.toResponseDTO(p);
+          dto.setCreatedBy(profiles.get(p.getCreatedBy()));
+          return dto;
+        })
+        .toList();
+
+    var wrapperListaProjectDTO = new WrapperListaProjectDTO();
+    wrapperListaProjectDTO.setContent(projects);
+    wrapperListaProjectDTO.setPageNumber(filter.getPageNumber());
+    wrapperListaProjectDTO.setPageSize(filter.getPageSize());
+    wrapperListaProjectDTO.setTotalElements((long) projects.size());
 
     return ResponseEntity.ok(wrapperListaProjectDTO);
   }

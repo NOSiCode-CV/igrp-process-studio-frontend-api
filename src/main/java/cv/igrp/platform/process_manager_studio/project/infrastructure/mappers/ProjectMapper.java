@@ -71,6 +71,7 @@ public class ProjectMapper {
         entity.getDescription(),
         entity.isActive(),
         entity.getAppCode(),
+        entity.getCreatedBy(),
         processDefinitions
     );
   }

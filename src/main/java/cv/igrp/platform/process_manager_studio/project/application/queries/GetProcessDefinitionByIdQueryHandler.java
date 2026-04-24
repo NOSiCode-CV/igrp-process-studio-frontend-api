@@ -5,6 +5,7 @@ import cv.igrp.framework.stereotype.IgrpQueryHandler;
 import cv.igrp.platform.process_manager_studio.project.application.dto.ProcessDefinitionResponseDTO;
 import cv.igrp.platform.process_manager_studio.project.domain.repository.ProcessDefinitionRepository;
 import cv.igrp.platform.process_manager_studio.project.infrastructure.mappers.ProcessDefinitionMapper;
+import cv.igrp.platform.process_manager_studio.shared.application.service.UserProfileResolverService;
 import cv.igrp.platform.process_manager_studio.shared.domain.exceptions.IgrpResponseStatusException;
 import cv.igrp.platform.process_manager_studio.shared.domain.valueobject.ProcessDefinitionId;
 import org.slf4j.Logger;
@@ -20,24 +21,25 @@ public class GetProcessDefinitionByIdQueryHandler implements QueryHandler<GetPro
 
   private final ProcessDefinitionRepository processDefinitionRepository;
   private final ProcessDefinitionMapper processDefinitionMapper;
+  private final UserProfileResolverService userProfileResolverService;
 
-  public GetProcessDefinitionByIdQueryHandler(ProcessDefinitionRepository processDefinitionRepository, ProcessDefinitionMapper processDefinitionMapper) {
-
+  public GetProcessDefinitionByIdQueryHandler(ProcessDefinitionRepository processDefinitionRepository, ProcessDefinitionMapper processDefinitionMapper, UserProfileResolverService userProfileResolverService) {
     this.processDefinitionRepository = processDefinitionRepository;
     this.processDefinitionMapper = processDefinitionMapper;
+    this.userProfileResolverService = userProfileResolverService;
   }
 
-   @IgrpQueryHandler
+  @IgrpQueryHandler
   public ResponseEntity<ProcessDefinitionResponseDTO> handle(GetProcessDefinitionByIdQuery query) {
+    var processDefinitionId = ProcessDefinitionId.of(query.getProcessId());
 
-     var processDefinitionId = ProcessDefinitionId.of(query.getProcessId());
+    var processDefinition = processDefinitionRepository.findById(processDefinitionId)
+        .orElseThrow(() ->
+            IgrpResponseStatusException.notFound("Process Definition not found with id: " + processDefinitionId.identifier().value()));
 
-     var processDefinition = processDefinitionRepository.findById(processDefinitionId)
-         .orElseThrow(() ->
-             IgrpResponseStatusException.notFound("Process Definition not found with id: " + processDefinitionId.identifier().value()));
-
-     var response = processDefinitionMapper.toResponseDTO(processDefinition, true);
-     return ResponseEntity.ok(response);
+    var response = processDefinitionMapper.toResponseDTO(processDefinition, true);
+    response.setCreatedBy(userProfileResolverService.resolveByUsername(processDefinition.getCreatedBy()));
+    return ResponseEntity.ok(response);
   }
 
 }
