@@ -54,4 +54,10 @@ public class ProcessDefinitionResponseLightDTO {
 
   private UserProfileDTO createdBy;
 
+  private String createdDate;
+
+  private UserProfileDTO lastModifiedBy;
+
+  private String lastModifiedDate;
+
 }

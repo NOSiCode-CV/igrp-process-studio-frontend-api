@@ -5,15 +5,19 @@ import cv.igrp.framework.stereotype.IgrpQueryHandler;
 import cv.igrp.platform.process_manager_studio.project.application.dto.ProjectResponseDTO;
 import cv.igrp.platform.process_manager_studio.project.application.dto.WrapperListaProjectDTO;
 import cv.igrp.platform.process_manager_studio.project.domain.filter.ProjectFilter;
+import cv.igrp.platform.process_manager_studio.project.domain.models.Project;
 import cv.igrp.platform.process_manager_studio.project.domain.repository.ProjectRepository;
 import cv.igrp.platform.process_manager_studio.project.infrastructure.mappers.ProjectMapper;
 import cv.igrp.platform.process_manager_studio.shared.application.service.UserProfileResolverService;
+import cv.igrp.platform.process_manager_studio.shared.domain.models.UserProfile;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
 
 @Component
 public class GetProjectsQueryHandler implements QueryHandler<GetProjectsQuery, ResponseEntity<WrapperListaProjectDTO>>{
@@ -42,18 +46,17 @@ public class GetProjectsQueryHandler implements QueryHandler<GetProjectsQuery, R
     var projectList = projectRepository.findAll(filter);
 
     var usernames = projectList.stream()
-        .map(p -> p.getCreatedBy())
+        .flatMap(p -> Stream.of(p.getCreatedBy(), p.getLastModifiedBy()))
         .filter(u -> u != null && !u.isBlank())
+        .distinct()
         .toList();
 
-    var profiles = userProfileResolverService.resolveByUsernames(usernames);
+    Map<String, UserProfile> profiles = userProfileResolverService.resolveDomainByUsernames(usernames);
+
+    projectList.forEach(p -> applyProfiles(p, profiles));
 
     List<ProjectResponseDTO> projects = projectList.stream()
-        .map(p -> {
-          var dto = projectMapper.toResponseDTO(p);
-          dto.setCreatedBy(profiles.get(p.getCreatedBy()));
-          return dto;
-        })
+        .map(projectMapper::toResponseDTO)
         .toList();
 
     var wrapperListaProjectDTO = new WrapperListaProjectDTO();
@@ -63,6 +66,15 @@ public class GetProjectsQueryHandler implements QueryHandler<GetProjectsQuery, R
     wrapperListaProjectDTO.setTotalElements((long) projects.size());
 
     return ResponseEntity.ok(wrapperListaProjectDTO);
+  }
+
+  private void applyProfiles(Project project, Map<String, UserProfile> profiles) {
+    if (project.getCreatedBy() != null) {
+      project.resolveUserProfileCreatedBy(profiles.get(project.getCreatedBy()));
+    }
+    if (project.getLastModifiedBy() != null) {
+      project.resolveUserProfileLastModifiedBy(profiles.get(project.getLastModifiedBy()));
+    }
   }
 
 }

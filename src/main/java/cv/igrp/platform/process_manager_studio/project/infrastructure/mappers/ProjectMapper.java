@@ -7,10 +7,13 @@ import cv.igrp.platform.process_manager_studio.project.domain.models.ProcessDefi
 import cv.igrp.platform.process_manager_studio.project.domain.models.Project;
 import cv.igrp.platform.process_manager_studio.shared.application.constants.ProcessDefinitionState;
 import cv.igrp.platform.process_manager_studio.shared.domain.valueobject.ProjectId;
+import cv.igrp.platform.process_manager_studio.shared.infrastructure.mapper.UserProfileMapper;
 import cv.igrp.platform.process_manager_studio.shared.infrastructure.persistence.entity.ProcessDefinitionEntity;
 import cv.igrp.platform.process_manager_studio.shared.infrastructure.persistence.entity.ProjectEntity;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -18,11 +21,14 @@ import java.util.stream.Collectors;
 @Component
 public class ProjectMapper {
 
+  private static final DateTimeFormatter AUDIT_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
   private final ProcessDefinitionMapper processDefinitionMapper;
+  private final UserProfileMapper userProfileMapper;
 
-  public ProjectMapper(ProcessDefinitionMapper processDefinitionMapper) {
+  public ProjectMapper(ProcessDefinitionMapper processDefinitionMapper, UserProfileMapper userProfileMapper) {
     this.processDefinitionMapper = processDefinitionMapper;
+    this.userProfileMapper = userProfileMapper;
   }
 
   public ProjectEntity toEntity(Project domain) {
@@ -72,6 +78,9 @@ public class ProjectMapper {
         entity.isActive(),
         entity.getAppCode(),
         entity.getCreatedBy(),
+        entity.getCreatedDate(),
+        entity.getLastModifiedBy(),
+        entity.getLastModifiedDate(),
         processDefinitions
     );
   }
@@ -86,6 +95,7 @@ public class ProjectMapper {
     dto.setDescription(project.getDescription());
     dto.setActive(project.isActive());
     dto.setAppCode(project.getAppCode());
+    applyAudit(project, dto::setCreatedBy, dto::setCreatedDate, dto::setLastModifiedBy, dto::setLastModifiedDate);
 
     if (project.getProcessDefinitions() != null) {
 
@@ -110,6 +120,7 @@ public class ProjectMapper {
     dto.setDescription(project.getDescription());
     dto.setActive(project.isActive());
     dto.setAppCode(project.getAppCode());
+    applyAudit(project, dto::setCreatedBy, dto::setCreatedDate, dto::setLastModifiedBy, dto::setLastModifiedDate);
 
     if (project.getProcessDefinitions() != null) {
 
@@ -135,6 +146,7 @@ public class ProjectMapper {
     dto.setDescription(project.getDescription());
     dto.setActive(project.isActive());
     dto.setAppCode(project.getAppCode());
+    applyAudit(project, dto::setCreatedBy, dto::setCreatedDate, dto::setLastModifiedBy, dto::setLastModifiedDate);
 
     if (project.getProcessDefinitions() != null) {
 
@@ -149,5 +161,20 @@ public class ProjectMapper {
     return dto;
   }
 
+  private void applyAudit(
+      Project project,
+      java.util.function.Consumer<cv.igrp.platform.process_manager_studio.shared.application.dto.UserProfileDTO> setCreatedBy,
+      java.util.function.Consumer<String> setCreatedDate,
+      java.util.function.Consumer<cv.igrp.platform.process_manager_studio.shared.application.dto.UserProfileDTO> setLastModifiedBy,
+      java.util.function.Consumer<String> setLastModifiedDate) {
+    setCreatedBy.accept(userProfileMapper.toDTOWithFallback(project.getUserProfileCreatedBy(), project.getCreatedBy()));
+    setCreatedDate.accept(formatDate(project.getCreatedDate()));
+    setLastModifiedBy.accept(userProfileMapper.toDTOWithFallback(project.getUserProfileLastModifiedBy(), project.getLastModifiedBy()));
+    setLastModifiedDate.accept(formatDate(project.getLastModifiedDate()));
+  }
+
+  private static String formatDate(LocalDateTime date) {
+    return date != null ? date.format(AUDIT_FORMATTER) : null;
+  }
 
 }

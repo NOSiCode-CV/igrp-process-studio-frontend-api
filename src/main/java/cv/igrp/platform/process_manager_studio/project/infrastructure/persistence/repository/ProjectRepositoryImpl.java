@@ -179,13 +179,13 @@ public class ProjectRepositoryImpl implements ProjectRepository {
     var fromIndex = Math.max(0, pageNumber * pageSize);
     if (fromIndex >= filtered.size()) {
       return Project.rebuild(project.getId(), project.getCode(), project.getName(), project.getDescription(),
-          project.isActive(), project.getAppCode(), project.getCreatedBy(), List.of());
+          project.isActive(), project.getAppCode(), project.getCreatedBy(), project.getCreatedDate(), project.getLastModifiedBy(), project.getLastModifiedDate(), List.of());
     }
 
     var toIndex = Math.min(fromIndex + pageSize, filtered.size());
     var paged = filtered.subList(fromIndex, toIndex);
 
     return Project.rebuild(project.getId(), project.getCode(), project.getName(), project.getDescription(),
-        project.isActive(), project.getAppCode(), project.getCreatedBy(), paged);
+        project.isActive(), project.getAppCode(), project.getCreatedBy(), project.getCreatedDate(), project.getLastModifiedBy(), project.getLastModifiedDate(), paged);
   }
 }
