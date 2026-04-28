@@ -22,7 +22,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 @Component
@@ -144,7 +143,10 @@ public class ProcessDefinitionMapper {
     pdDto.setTitle(processDefinition.getTitle());
     pdDto.setDescription(processDefinition.getDescription());
     pdDto.setProjectId(processDefinition.getProjectId().identifier().getValueAsString());
-    applyAudit(processDefinition, profilesBySub, pdDto::setCreatedBy, pdDto::setCreatedDate, pdDto::setLastModifiedBy, pdDto::setLastModifiedDate);
+    pdDto.setCreatedBy(resolveUser(profilesBySub, processDefinition.getCreatedBy()));
+    pdDto.setCreatedDate(formatAudit(processDefinition.getCreatedDate()));
+    pdDto.setLastModifiedBy(resolveUser(profilesBySub, processDefinition.getLastModifiedBy()));
+    pdDto.setLastModifiedDate(formatAudit(processDefinition.getLastModifiedDate()));
 
 
     if (processDefinition.getArtifacts() != null && !processDefinition.getArtifacts().isEmpty()) {
@@ -154,8 +156,6 @@ public class ProcessDefinitionMapper {
 
       pdDto.setProcessArtifacts(projectArtifactResponseDTOS);
     }
-
-
 
     return pdDto;
   }
@@ -174,29 +174,17 @@ public class ProcessDefinitionMapper {
     pdDto.setTitle(processDefinition.getTitle());
     pdDto.setDescription(processDefinition.getDescription());
     pdDto.setProjectId(processDefinition.getProjectId().identifier().getValueAsString());
-    applyAudit(processDefinition, profilesBySub, pdDto::setCreatedBy, pdDto::setCreatedDate, pdDto::setLastModifiedBy, pdDto::setLastModifiedDate);
+    pdDto.setCreatedBy(resolveUser(profilesBySub, processDefinition.getCreatedBy()));
+    pdDto.setCreatedDate(formatAudit(processDefinition.getCreatedDate()));
+    pdDto.setLastModifiedBy(resolveUser(profilesBySub, processDefinition.getLastModifiedBy()));
+    pdDto.setLastModifiedDate(formatAudit(processDefinition.getLastModifiedDate()));
 
     return pdDto;
   }
 
-  private void applyAudit(
-      ProcessDefinition pd,
-      Map<String, UserProfileDTO> profilesBySub,
-      Consumer<UserProfileDTO> setCreatedBy,
-      Consumer<String> setCreatedDate,
-      Consumer<UserProfileDTO> setLastModifiedBy,
-      Consumer<String> setLastModifiedDate) {
-    setCreatedBy.accept(resolve(profilesBySub, pd.getCreatedBy()));
-    setCreatedDate.accept(formatAudit(pd.getCreatedDate()));
-    setLastModifiedBy.accept(resolve(profilesBySub, pd.getLastModifiedBy()));
-    setLastModifiedDate.accept(formatAudit(pd.getLastModifiedDate()));
-  }
-
-  private UserProfileDTO resolve(Map<String, UserProfileDTO> profilesBySub, String sub) {
-    if (profilesBySub != null && sub != null && profilesBySub.containsKey(sub)) {
-      return profilesBySub.get(sub);
-    }
-    return userProfileMapper.toDTOWithFallback(null, sub);
+  private UserProfileDTO resolveUser(Map<String, UserProfileDTO> profilesBySub, String sub) {
+    UserProfileDTO found = profilesBySub != null && sub != null ? profilesBySub.get(sub) : null;
+    return found != null ? found : userProfileMapper.toDTOWithFallback(null, sub);
   }
 
   private static String formatAudit(LocalDateTime date) {

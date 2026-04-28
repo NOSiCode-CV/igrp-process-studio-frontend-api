@@ -6,13 +6,19 @@ import cv.igrp.platform.process_manager_studio.project.application.dto.ProjectRe
 import cv.igrp.platform.process_manager_studio.project.domain.models.Project;
 import cv.igrp.platform.process_manager_studio.project.domain.repository.ProjectRepository;
 import cv.igrp.platform.process_manager_studio.project.infrastructure.mappers.ProjectMapper;
-import cv.igrp.platform.process_manager_studio.shared.application.service.UserProfileResolverService;
+import cv.igrp.platform.process_manager_studio.shared.application.dto.UserProfileDTO;
+import cv.igrp.platform.process_manager_studio.shared.domain.models.UserProfile;
+import cv.igrp.platform.process_manager_studio.shared.domain.repository.UserProfileRepository;
+import cv.igrp.platform.process_manager_studio.shared.infrastructure.mapper.UserProfileMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Component
 public class CreateProjectCommandHandler implements CommandHandler<CreateProjectCommand, ResponseEntity<ProjectResponseDTO>> {
@@ -21,13 +27,16 @@ public class CreateProjectCommandHandler implements CommandHandler<CreateProject
 
    private final ProjectMapper projectMapper;
    private final ProjectRepository projectRepository;
-   private final UserProfileResolverService userProfileResolverService;
+   private final UserProfileRepository userProfileRepository;
+   private final UserProfileMapper userProfileMapper;
 
-   public CreateProjectCommandHandler(ProjectMapper projectMapper, ProjectRepository projectRepository, UserProfileResolverService userProfileResolverService) {
+   public CreateProjectCommandHandler(ProjectMapper projectMapper, ProjectRepository projectRepository,
+                                      UserProfileRepository userProfileRepository, UserProfileMapper userProfileMapper) {
 
      this.projectMapper = projectMapper;
      this.projectRepository = projectRepository;
-     this.userProfileResolverService = userProfileResolverService;
+     this.userProfileRepository = userProfileRepository;
+     this.userProfileMapper = userProfileMapper;
    }
 
    @IgrpCommandHandler
@@ -38,14 +47,19 @@ public class CreateProjectCommandHandler implements CommandHandler<CreateProject
 
      var savedProject = projectRepository.save(project);
 
-     var profilesBySub = userProfileResolverService.resolveBySubs(
-         List.of(nullSafe(savedProject.getCreatedBy()), nullSafe(savedProject.getLastModifiedBy())));
+     Set<String> subs = new HashSet<>();
+     addIfPresent(subs, savedProject.getCreatedBy());
+     addIfPresent(subs, savedProject.getLastModifiedBy());
+
+     Map<String, UserProfileDTO> profilesBySub = subs.isEmpty() ? Map.of()
+         : userProfileRepository.findBySubIn(subs).stream()
+             .collect(Collectors.toMap(UserProfile::getSub, userProfileMapper::toDTO));
 
      return ResponseEntity.ok(projectMapper.toResponseDTO(savedProject, profilesBySub));
    }
 
-   private static String nullSafe(String s) {
-     return s != null ? s : "";
+   private static void addIfPresent(Set<String> sink, String sub) {
+     if (sub != null && !sub.isBlank()) sink.add(sub);
    }
 
 }

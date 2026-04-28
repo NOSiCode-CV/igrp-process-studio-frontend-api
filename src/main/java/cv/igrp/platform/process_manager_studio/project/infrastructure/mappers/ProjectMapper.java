@@ -18,7 +18,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 @Component
@@ -98,10 +97,12 @@ public class ProjectMapper {
     dto.setDescription(project.getDescription());
     dto.setActive(project.isActive());
     dto.setAppCode(project.getAppCode());
-    applyAudit(project, profilesBySub, dto::setCreatedBy, dto::setCreatedDate, dto::setLastModifiedBy, dto::setLastModifiedDate);
+    dto.setCreatedBy(resolveUser(profilesBySub, project.getCreatedBy()));
+    dto.setCreatedDate(formatDate(project.getCreatedDate()));
+    dto.setLastModifiedBy(resolveUser(profilesBySub, project.getLastModifiedBy()));
+    dto.setLastModifiedDate(formatDate(project.getLastModifiedDate()));
 
     if (project.getProcessDefinitions() != null) {
-
       List<ProcessDefinitionResponseDTO> processDefinitionDTOs = project.getAllProcessAndLastestForProcessKey().stream()
           .map(pd -> processDefinitionMapper.toResponseDTO(pd, false, profilesBySub))
           .collect(Collectors.toList());
@@ -123,10 +124,12 @@ public class ProjectMapper {
     dto.setDescription(project.getDescription());
     dto.setActive(project.isActive());
     dto.setAppCode(project.getAppCode());
-    applyAudit(project, profilesBySub, dto::setCreatedBy, dto::setCreatedDate, dto::setLastModifiedBy, dto::setLastModifiedDate);
+    dto.setCreatedBy(resolveUser(profilesBySub, project.getCreatedBy()));
+    dto.setCreatedDate(formatDate(project.getCreatedDate()));
+    dto.setLastModifiedBy(resolveUser(profilesBySub, project.getLastModifiedBy()));
+    dto.setLastModifiedDate(formatDate(project.getLastModifiedDate()));
 
     if (project.getProcessDefinitions() != null) {
-
       List<ProcessDefinitionResponseDTO> processDefinitionDTOs = project.getLatestPublishedProcesses().stream()
           .map(pd -> processDefinitionMapper.toResponseDTO(pd, false, profilesBySub))
           .collect(Collectors.toList());
@@ -149,10 +152,12 @@ public class ProjectMapper {
     dto.setDescription(project.getDescription());
     dto.setActive(project.isActive());
     dto.setAppCode(project.getAppCode());
-    applyAudit(project, profilesBySub, dto::setCreatedBy, dto::setCreatedDate, dto::setLastModifiedBy, dto::setLastModifiedDate);
+    dto.setCreatedBy(resolveUser(profilesBySub, project.getCreatedBy()));
+    dto.setCreatedDate(formatDate(project.getCreatedDate()));
+    dto.setLastModifiedBy(resolveUser(profilesBySub, project.getLastModifiedBy()));
+    dto.setLastModifiedDate(formatDate(project.getLastModifiedDate()));
 
     if (project.getProcessDefinitions() != null) {
-
       var processDefinitionDTOs = project.getAllProcessAndLastestForProcessKey().stream()
           .map(pd -> processDefinitionMapper.toResponseDTOLight(pd, profilesBySub))
           .collect(Collectors.toList());
@@ -164,24 +169,9 @@ public class ProjectMapper {
     return dto;
   }
 
-  private void applyAudit(
-      Project project,
-      Map<String, UserProfileDTO> profilesBySub,
-      Consumer<UserProfileDTO> setCreatedBy,
-      Consumer<String> setCreatedDate,
-      Consumer<UserProfileDTO> setLastModifiedBy,
-      Consumer<String> setLastModifiedDate) {
-    setCreatedBy.accept(resolve(profilesBySub, project.getCreatedBy()));
-    setCreatedDate.accept(formatDate(project.getCreatedDate()));
-    setLastModifiedBy.accept(resolve(profilesBySub, project.getLastModifiedBy()));
-    setLastModifiedDate.accept(formatDate(project.getLastModifiedDate()));
-  }
-
-  private UserProfileDTO resolve(Map<String, UserProfileDTO> profilesBySub, String sub) {
-    if (profilesBySub != null && sub != null && profilesBySub.containsKey(sub)) {
-      return profilesBySub.get(sub);
-    }
-    return userProfileMapper.toDTOWithFallback(null, sub);
+  private UserProfileDTO resolveUser(Map<String, UserProfileDTO> profilesBySub, String sub) {
+    UserProfileDTO found = profilesBySub != null && sub != null ? profilesBySub.get(sub) : null;
+    return found != null ? found : userProfileMapper.toDTOWithFallback(null, sub);
   }
 
   private static String formatDate(LocalDateTime date) {

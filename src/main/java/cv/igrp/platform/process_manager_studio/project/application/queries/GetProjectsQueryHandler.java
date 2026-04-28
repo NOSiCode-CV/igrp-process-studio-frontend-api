@@ -9,7 +9,10 @@ import cv.igrp.platform.process_manager_studio.project.domain.models.ProcessDefi
 import cv.igrp.platform.process_manager_studio.project.domain.models.Project;
 import cv.igrp.platform.process_manager_studio.project.domain.repository.ProjectRepository;
 import cv.igrp.platform.process_manager_studio.project.infrastructure.mappers.ProjectMapper;
-import cv.igrp.platform.process_manager_studio.shared.application.service.UserProfileResolverService;
+import cv.igrp.platform.process_manager_studio.shared.application.dto.UserProfileDTO;
+import cv.igrp.platform.process_manager_studio.shared.domain.models.UserProfile;
+import cv.igrp.platform.process_manager_studio.shared.domain.repository.UserProfileRepository;
+import cv.igrp.platform.process_manager_studio.shared.infrastructure.mapper.UserProfileMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
@@ -17,7 +20,9 @@ import org.springframework.stereotype.Component;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Component
 public class GetProjectsQueryHandler implements QueryHandler<GetProjectsQuery, ResponseEntity<WrapperListaProjectDTO>>{
@@ -26,12 +31,15 @@ public class GetProjectsQueryHandler implements QueryHandler<GetProjectsQuery, R
 
   private final ProjectMapper projectMapper;
   private final ProjectRepository projectRepository;
-  private final UserProfileResolverService userProfileResolverService;
+  private final UserProfileRepository userProfileRepository;
+  private final UserProfileMapper userProfileMapper;
 
-  public GetProjectsQueryHandler(ProjectMapper projectMapper, ProjectRepository projectRepository, UserProfileResolverService userProfileResolverService) {
+  public GetProjectsQueryHandler(ProjectMapper projectMapper, ProjectRepository projectRepository,
+                                 UserProfileRepository userProfileRepository, UserProfileMapper userProfileMapper) {
     this.projectMapper = projectMapper;
     this.projectRepository = projectRepository;
-    this.userProfileResolverService = userProfileResolverService;
+    this.userProfileRepository = userProfileRepository;
+    this.userProfileMapper = userProfileMapper;
   }
 
   @IgrpQueryHandler
@@ -56,7 +64,10 @@ public class GetProjectsQueryHandler implements QueryHandler<GetProjectsQuery, R
         }
       }
     }
-    var profilesBySub = userProfileResolverService.resolveBySubs(subs);
+
+    Map<String, UserProfileDTO> profilesBySub = subs.isEmpty() ? Map.of()
+        : userProfileRepository.findBySubIn(subs).stream()
+            .collect(Collectors.toMap(UserProfile::getSub, userProfileMapper::toDTO));
 
     List<ProjectResponseDTO> projects = projectList.stream()
         .map(p -> projectMapper.toResponseDTO(p, profilesBySub))

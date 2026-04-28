@@ -9,7 +9,10 @@ import cv.igrp.platform.process_manager_studio.project.domain.models.ProcessDefi
 import cv.igrp.platform.process_manager_studio.project.domain.repository.ProcessDefinitionRepository;
 import cv.igrp.platform.process_manager_studio.project.infrastructure.mappers.ProcessDefinitionMapper;
 import cv.igrp.platform.process_manager_studio.shared.application.constants.ProcessDefinitionState;
-import cv.igrp.platform.process_manager_studio.shared.application.service.UserProfileResolverService;
+import cv.igrp.platform.process_manager_studio.shared.application.dto.UserProfileDTO;
+import cv.igrp.platform.process_manager_studio.shared.domain.models.UserProfile;
+import cv.igrp.platform.process_manager_studio.shared.domain.repository.UserProfileRepository;
+import cv.igrp.platform.process_manager_studio.shared.infrastructure.mapper.UserProfileMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
@@ -17,7 +20,9 @@ import org.springframework.stereotype.Component;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Component
 public class GetProcessDefinitionQueryHandler implements QueryHandler<GetProcessDefinitionQuery, ResponseEntity<WrapperListaProcessDefinitionDTO>>{
@@ -26,12 +31,15 @@ public class GetProcessDefinitionQueryHandler implements QueryHandler<GetProcess
 
   private final ProcessDefinitionRepository processDefinitionRepository;
   private final ProcessDefinitionMapper processDefinitionMapper;
-  private final UserProfileResolverService userProfileResolverService;
+  private final UserProfileRepository userProfileRepository;
+  private final UserProfileMapper userProfileMapper;
 
-  public GetProcessDefinitionQueryHandler(ProcessDefinitionRepository processDefinitionRepository, ProcessDefinitionMapper processDefinitionMapper, UserProfileResolverService userProfileResolverService) {
+  public GetProcessDefinitionQueryHandler(ProcessDefinitionRepository processDefinitionRepository, ProcessDefinitionMapper processDefinitionMapper,
+                                          UserProfileRepository userProfileRepository, UserProfileMapper userProfileMapper) {
     this.processDefinitionRepository = processDefinitionRepository;
     this.processDefinitionMapper = processDefinitionMapper;
-    this.userProfileResolverService = userProfileResolverService;
+    this.userProfileRepository = userProfileRepository;
+    this.userProfileMapper = userProfileMapper;
   }
 
   @IgrpQueryHandler
@@ -57,7 +65,10 @@ public class GetProcessDefinitionQueryHandler implements QueryHandler<GetProcess
       addIfPresent(subs, pd.getCreatedBy());
       addIfPresent(subs, pd.getLastModifiedBy());
     }
-    var profilesBySub = userProfileResolverService.resolveBySubs(subs);
+
+    Map<String, UserProfileDTO> profilesBySub = subs.isEmpty() ? Map.of()
+        : userProfileRepository.findBySubIn(subs).stream()
+            .collect(Collectors.toMap(UserProfile::getSub, userProfileMapper::toDTO));
 
     List<ProcessDefinitionResponseLightDTO> items = pdList.stream()
         .map(pd -> processDefinitionMapper.toResponseDTOLight(pd, profilesBySub))

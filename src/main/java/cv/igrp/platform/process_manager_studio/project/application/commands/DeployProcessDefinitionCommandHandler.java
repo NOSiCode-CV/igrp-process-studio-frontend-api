@@ -14,8 +14,11 @@ import cv.igrp.platform.process_manager_studio.project.domain.models.ProcessArti
 import cv.igrp.platform.process_manager_studio.project.domain.repository.ProcessDefinitionRepository;
 import cv.igrp.platform.process_manager_studio.project.domain.repository.ProjectRepository;
 import cv.igrp.platform.process_manager_studio.project.infrastructure.mappers.ProcessDefinitionMapper;
-import cv.igrp.platform.process_manager_studio.shared.application.service.UserProfileResolverService;
+import cv.igrp.platform.process_manager_studio.shared.application.dto.UserProfileDTO;
 import cv.igrp.platform.process_manager_studio.shared.domain.exceptions.IgrpResponseStatusException;
+import cv.igrp.platform.process_manager_studio.shared.domain.models.UserProfile;
+import cv.igrp.platform.process_manager_studio.shared.domain.repository.UserProfileRepository;
+import cv.igrp.platform.process_manager_studio.shared.infrastructure.mapper.UserProfileMapper;
 import cv.igrp.platform.process_manager_studio.shared.domain.valueobject.BpmDriagram;
 import cv.igrp.platform.process_manager_studio.shared.infrastructure.bpmn.BpmnProcessReader;
 import cv.igrp.platform.process_manager_studio.shared.infrastructure.bpmn.ParsedProcess;
@@ -45,12 +48,14 @@ public class DeployProcessDefinitionCommandHandler
   private final IProcessDefinitionAdapter processDefinitionAdapter;
   private final ProcessDefinitionClient client;
   private final BpmnProcessReader bpmnProcessReader;
-  private final UserProfileResolverService userProfileResolverService;
+  private final UserProfileRepository userProfileRepository;
+  private final UserProfileMapper userProfileMapper;
 
   public DeployProcessDefinitionCommandHandler(ProjectRepository projectRepository,
                                                ProcessDefinitionRepository processDefinitionRepository, ProcessDefinitionMapper processDefinitionMapper,
                                                IProcessDefinitionAdapter processDefinitionAdapter, ProcessDefinitionClient client,
-                                               BpmnProcessReader bpmnProcessReader, UserProfileResolverService userProfileResolverService) {
+                                               BpmnProcessReader bpmnProcessReader,
+                                               UserProfileRepository userProfileRepository, UserProfileMapper userProfileMapper) {
     this.projectRepository = projectRepository;
 
     this.processDefinitionRepository = processDefinitionRepository;
@@ -58,7 +63,8 @@ public class DeployProcessDefinitionCommandHandler
     this.processDefinitionAdapter = processDefinitionAdapter;
     this.client = client;
     this.bpmnProcessReader = bpmnProcessReader;
-    this.userProfileResolverService = userProfileResolverService;
+    this.userProfileRepository = userProfileRepository;
+    this.userProfileMapper = userProfileMapper;
   }
 
   @IgrpCommandHandler
@@ -176,16 +182,21 @@ public class DeployProcessDefinitionCommandHandler
 
     processDefinitionRepository.save(processDefinition);
 
-    var profilesBySub = userProfileResolverService.resolveBySubs(
-        List.of(nullSafe(processDefinition.getCreatedBy()), nullSafe(processDefinition.getLastModifiedBy())));
+    Set<String> subs = new HashSet<>();
+    addIfPresent(subs, processDefinition.getCreatedBy());
+    addIfPresent(subs, processDefinition.getLastModifiedBy());
+
+    Map<String, UserProfileDTO> profilesBySub = subs.isEmpty() ? Map.of()
+        : userProfileRepository.findBySubIn(subs).stream()
+            .collect(Collectors.toMap(UserProfile::getSub, userProfileMapper::toDTO));
 
     var response = processDefinitionMapper.toResponseDTO(processDefinition, true, profilesBySub);
     return ResponseEntity.ok(response);
 
   }
 
-  private static String nullSafe(String s) {
-    return s != null ? s : "";
+  private static void addIfPresent(Set<String> sink, String sub) {
+    if (sub != null && !sub.isBlank()) sink.add(sub);
   }
 
   private static final Set<String> RESTRICTED_HEADERS = Set.of(
