@@ -7,6 +7,7 @@ import org.springframework.data.domain.AuditorAware;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
 public class ApplicationAuditorAware implements AuditorAware<String> {
 
@@ -32,11 +33,11 @@ public class ApplicationAuditorAware implements AuditorAware<String> {
 
     Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
 
-    if (authentication instanceof org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken jwtAuth) {
+    if (authentication instanceof JwtAuthenticationToken jwtAuth) {
       Jwt jwt = jwtAuth.getToken();
-      String preferred = jwt.getClaimAsString("preferred_username");
-      if (preferred != null && !preferred.isBlank()) {
-        return preferred;
+      String sub = jwt.getClaimAsString("sub");
+      if (sub != null && !sub.isBlank()) {
+        return sub;
       }
     }
 
