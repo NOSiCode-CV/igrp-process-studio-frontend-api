@@ -6,6 +6,7 @@ import cv.igrp.platform.process_manager_studio.project.application.dto.ProjectRe
 import cv.igrp.platform.process_manager_studio.project.domain.models.ProcessDefinition;
 import cv.igrp.platform.process_manager_studio.project.domain.models.Project;
 import cv.igrp.platform.process_manager_studio.shared.application.constants.ProcessDefinitionState;
+import cv.igrp.platform.process_manager_studio.shared.application.dto.UserProfileDTO;
 import cv.igrp.platform.process_manager_studio.shared.domain.valueobject.ProjectId;
 import cv.igrp.platform.process_manager_studio.shared.infrastructure.mapper.UserProfileMapper;
 import cv.igrp.platform.process_manager_studio.shared.infrastructure.persistence.entity.ProcessDefinitionEntity;
@@ -16,6 +17,8 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 @Component
@@ -85,7 +88,7 @@ public class ProjectMapper {
     );
   }
 
-  public ProjectResponseDTO toResponseDTO(Project project) {
+  public ProjectResponseDTO toResponseDTO(Project project, Map<String, UserProfileDTO> profilesBySub) {
     if (project == null) return null;
 
     var dto = new ProjectResponseDTO();
@@ -95,12 +98,12 @@ public class ProjectMapper {
     dto.setDescription(project.getDescription());
     dto.setActive(project.isActive());
     dto.setAppCode(project.getAppCode());
-    applyAudit(project, dto::setCreatedBy, dto::setCreatedDate, dto::setLastModifiedBy, dto::setLastModifiedDate);
+    applyAudit(project, profilesBySub, dto::setCreatedBy, dto::setCreatedDate, dto::setLastModifiedBy, dto::setLastModifiedDate);
 
     if (project.getProcessDefinitions() != null) {
 
       List<ProcessDefinitionResponseDTO> processDefinitionDTOs = project.getAllProcessAndLastestForProcessKey().stream()
-          .map(pd -> processDefinitionMapper.toResponseDTO(pd, false))
+          .map(pd -> processDefinitionMapper.toResponseDTO(pd, false, profilesBySub))
           .collect(Collectors.toList());
       dto.setProcessDefinitions(processDefinitionDTOs);
     } else {
@@ -110,7 +113,7 @@ public class ProjectMapper {
     return dto;
   }
 
-  public ProjectResponseDTO toResponseDTOWithLatestProcessDeployed(Project project) {
+  public ProjectResponseDTO toResponseDTOWithLatestProcessDeployed(Project project, Map<String, UserProfileDTO> profilesBySub) {
     if (project == null) return null;
 
     var dto = new ProjectResponseDTO();
@@ -120,12 +123,12 @@ public class ProjectMapper {
     dto.setDescription(project.getDescription());
     dto.setActive(project.isActive());
     dto.setAppCode(project.getAppCode());
-    applyAudit(project, dto::setCreatedBy, dto::setCreatedDate, dto::setLastModifiedBy, dto::setLastModifiedDate);
+    applyAudit(project, profilesBySub, dto::setCreatedBy, dto::setCreatedDate, dto::setLastModifiedBy, dto::setLastModifiedDate);
 
     if (project.getProcessDefinitions() != null) {
 
       List<ProcessDefinitionResponseDTO> processDefinitionDTOs = project.getLatestPublishedProcesses().stream()
-          .map(pd -> processDefinitionMapper.toResponseDTO(pd, false))
+          .map(pd -> processDefinitionMapper.toResponseDTO(pd, false, profilesBySub))
           .collect(Collectors.toList());
       dto.setProcessDefinitions(processDefinitionDTOs);
     } else {
@@ -136,7 +139,7 @@ public class ProjectMapper {
   }
 
 
-  public ProjectResponseLigthDTO toResponseDTOLight(Project project) {
+  public ProjectResponseLigthDTO toResponseDTOLight(Project project, Map<String, UserProfileDTO> profilesBySub) {
     if (project == null) return null;
 
     var dto = new ProjectResponseLigthDTO();
@@ -146,12 +149,12 @@ public class ProjectMapper {
     dto.setDescription(project.getDescription());
     dto.setActive(project.isActive());
     dto.setAppCode(project.getAppCode());
-    applyAudit(project, dto::setCreatedBy, dto::setCreatedDate, dto::setLastModifiedBy, dto::setLastModifiedDate);
+    applyAudit(project, profilesBySub, dto::setCreatedBy, dto::setCreatedDate, dto::setLastModifiedBy, dto::setLastModifiedDate);
 
     if (project.getProcessDefinitions() != null) {
 
       var processDefinitionDTOs = project.getAllProcessAndLastestForProcessKey().stream()
-          .map(processDefinitionMapper::toResponseDTOLight)
+          .map(pd -> processDefinitionMapper.toResponseDTOLight(pd, profilesBySub))
           .collect(Collectors.toList());
       dto.setProcessDefinitions(processDefinitionDTOs);
     } else {
@@ -163,14 +166,22 @@ public class ProjectMapper {
 
   private void applyAudit(
       Project project,
-      java.util.function.Consumer<cv.igrp.platform.process_manager_studio.shared.application.dto.UserProfileDTO> setCreatedBy,
-      java.util.function.Consumer<String> setCreatedDate,
-      java.util.function.Consumer<cv.igrp.platform.process_manager_studio.shared.application.dto.UserProfileDTO> setLastModifiedBy,
-      java.util.function.Consumer<String> setLastModifiedDate) {
-    setCreatedBy.accept(userProfileMapper.toDTOWithFallback(project.getUserProfileCreatedBy(), project.getCreatedBy()));
+      Map<String, UserProfileDTO> profilesBySub,
+      Consumer<UserProfileDTO> setCreatedBy,
+      Consumer<String> setCreatedDate,
+      Consumer<UserProfileDTO> setLastModifiedBy,
+      Consumer<String> setLastModifiedDate) {
+    setCreatedBy.accept(resolve(profilesBySub, project.getCreatedBy()));
     setCreatedDate.accept(formatDate(project.getCreatedDate()));
-    setLastModifiedBy.accept(userProfileMapper.toDTOWithFallback(project.getUserProfileLastModifiedBy(), project.getLastModifiedBy()));
+    setLastModifiedBy.accept(resolve(profilesBySub, project.getLastModifiedBy()));
     setLastModifiedDate.accept(formatDate(project.getLastModifiedDate()));
+  }
+
+  private UserProfileDTO resolve(Map<String, UserProfileDTO> profilesBySub, String sub) {
+    if (profilesBySub != null && sub != null && profilesBySub.containsKey(sub)) {
+      return profilesBySub.get(sub);
+    }
+    return userProfileMapper.toDTOWithFallback(null, sub);
   }
 
   private static String formatDate(LocalDateTime date) {

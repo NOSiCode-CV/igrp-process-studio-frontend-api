@@ -5,12 +5,15 @@ import cv.igrp.framework.stereotype.IgrpCommandHandler;
 import cv.igrp.platform.process_manager_studio.project.application.dto.ProcessDefinitionResponseDTO;
 import cv.igrp.platform.process_manager_studio.project.domain.repository.ProcessDefinitionRepository;
 import cv.igrp.platform.process_manager_studio.project.infrastructure.mappers.ProcessDefinitionMapper;
+import cv.igrp.platform.process_manager_studio.shared.application.service.UserProfileResolverService;
 import cv.igrp.platform.process_manager_studio.shared.domain.exceptions.IgrpResponseStatusException;
 import cv.igrp.platform.process_manager_studio.shared.domain.valueobject.ProcessDefinitionId;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
+
+import java.util.List;
 
 @Component
 public class UpdateProcessDefinitionCommandHandler implements CommandHandler<UpdateProcessDefinitionCommand, ResponseEntity<ProcessDefinitionResponseDTO>> {
@@ -19,11 +22,13 @@ public class UpdateProcessDefinitionCommandHandler implements CommandHandler<Upd
 
   private final ProcessDefinitionRepository processDefinitionRepository;
   private final ProcessDefinitionMapper processDefinitionMapper;
+  private final UserProfileResolverService userProfileResolverService;
 
-   public UpdateProcessDefinitionCommandHandler(ProcessDefinitionRepository processDefinitionRepository, ProcessDefinitionMapper processDefinitionMapper) {
+   public UpdateProcessDefinitionCommandHandler(ProcessDefinitionRepository processDefinitionRepository, ProcessDefinitionMapper processDefinitionMapper, UserProfileResolverService userProfileResolverService) {
 
      this.processDefinitionRepository = processDefinitionRepository;
      this.processDefinitionMapper = processDefinitionMapper;
+     this.userProfileResolverService = userProfileResolverService;
    }
 
    @IgrpCommandHandler
@@ -43,9 +48,16 @@ public class UpdateProcessDefinitionCommandHandler implements CommandHandler<Upd
 
      var saved = processDefinitionRepository.save(processDefinition);
 
-     var response = processDefinitionMapper.toResponseDTO(saved, true);
+     var profilesBySub = userProfileResolverService.resolveBySubs(
+         List.of(nullSafe(saved.getCreatedBy()), nullSafe(saved.getLastModifiedBy())));
+
+     var response = processDefinitionMapper.toResponseDTO(saved, true, profilesBySub);
 
      return ResponseEntity.ok(response);
+   }
+
+   private static String nullSafe(String s) {
+     return s != null ? s : "";
    }
 
 }

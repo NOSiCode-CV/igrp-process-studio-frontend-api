@@ -48,11 +48,12 @@ public class UserProfileMapper {
         );
     }
 
-    public UserProfileDTO toDTOWithFallback(UserProfile model, String fallbackUsername) {
+    public UserProfileDTO toDTOWithFallback(UserProfile model, String fallbackSub) {
         if (model != null) return toDTO(model);
-        if (fallbackUsername == null || fallbackUsername.isBlank()) return null;
         var dto = new UserProfileDTO();
-        dto.setUsername(fallbackUsername);
+        dto.setSub(fallbackSub != null && !fallbackSub.isBlank() ? fallbackSub : NA);
+        dto.setUsername(NA);
+        dto.setEmail(NA);
         dto.setFirstName(NA);
         dto.setLastName(NA);
         dto.setFullName(NA);

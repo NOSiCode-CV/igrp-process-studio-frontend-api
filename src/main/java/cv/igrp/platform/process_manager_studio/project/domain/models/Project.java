@@ -2,7 +2,6 @@ package cv.igrp.platform.process_manager_studio.project.domain.models;
 
 import cv.igrp.platform.process_manager_studio.shared.application.constants.ProcessDefinitionState;
 import cv.igrp.platform.process_manager_studio.shared.domain.exceptions.IgrpResponseStatusException;
-import cv.igrp.platform.process_manager_studio.shared.domain.models.UserProfile;
 import cv.igrp.platform.process_manager_studio.shared.domain.valueobject.ProcessDefinitionId;
 import cv.igrp.platform.process_manager_studio.shared.domain.valueobject.ProjectId;
 import lombok.Getter;
@@ -29,9 +28,6 @@ public class Project {
   private final LocalDateTime lastModifiedDate;
 
   private final List<ProcessDefinition> processDefinitions;
-
-  private UserProfile userProfileCreatedBy;
-  private UserProfile userProfileLastModifiedBy;
 
   private Project(ProjectId id, String code, String name, String description, boolean active, String appCode,
                   String createdBy, LocalDateTime createdDate, String lastModifiedBy, LocalDateTime lastModifiedDate,
@@ -158,14 +154,6 @@ public class Project {
     return processDefinitions.stream()
         .filter(pd -> pd.getState() == ProcessDefinitionState.PUBLISHED && pd.isLatest())
         .collect(Collectors.toList());
-  }
-
-  public void resolveUserProfileCreatedBy(UserProfile userProfile) {
-    this.userProfileCreatedBy = userProfile;
-  }
-
-  public void resolveUserProfileLastModifiedBy(UserProfile userProfile) {
-    this.userProfileLastModifiedBy = userProfile;
   }
 
 }

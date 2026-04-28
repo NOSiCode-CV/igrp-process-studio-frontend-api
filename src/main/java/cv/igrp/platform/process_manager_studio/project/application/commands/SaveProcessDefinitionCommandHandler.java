@@ -7,12 +7,15 @@ import cv.igrp.platform.process_manager_studio.project.domain.models.ProcessDefi
 import cv.igrp.platform.process_manager_studio.project.domain.repository.ProcessDefinitionRepository;
 import cv.igrp.platform.process_manager_studio.project.domain.repository.ProjectRepository;
 import cv.igrp.platform.process_manager_studio.project.infrastructure.mappers.ProcessDefinitionMapper;
+import cv.igrp.platform.process_manager_studio.shared.application.service.UserProfileResolverService;
 import cv.igrp.platform.process_manager_studio.shared.domain.exceptions.IgrpResponseStatusException;
 import cv.igrp.platform.process_manager_studio.shared.domain.valueobject.ProjectId;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
+
+import java.util.List;
 
 @Component
 public class SaveProcessDefinitionCommandHandler implements CommandHandler<SaveProcessDefinitionCommand, ResponseEntity<ProcessDefinitionResponseDTO>> {
@@ -23,12 +26,14 @@ public class SaveProcessDefinitionCommandHandler implements CommandHandler<SaveP
    private final ProcessDefinitionMapper processDefinitionMapper;
 
    private final ProjectRepository projectRepository;
+   private final UserProfileResolverService userProfileResolverService;
 
-   public SaveProcessDefinitionCommandHandler(ProcessDefinitionRepository processDefinitionRepository, ProcessDefinitionMapper processDefinitionMapper, ProjectRepository projectRepository) {
+   public SaveProcessDefinitionCommandHandler(ProcessDefinitionRepository processDefinitionRepository, ProcessDefinitionMapper processDefinitionMapper, ProjectRepository projectRepository, UserProfileResolverService userProfileResolverService) {
 
      this.processDefinitionRepository = processDefinitionRepository;
      this.processDefinitionMapper = processDefinitionMapper;
      this.projectRepository = projectRepository;
+     this.userProfileResolverService = userProfileResolverService;
    }
 
    @IgrpCommandHandler
@@ -52,9 +57,16 @@ public class SaveProcessDefinitionCommandHandler implements CommandHandler<SaveP
 
     LOGGER.info("Process definition saved with ID: {}", processDefinition.getId().identifier().value());
 
-    ProcessDefinitionResponseDTO responseDTO = processDefinitionMapper.toResponseDTO(processDefinition, true);
+    var profilesBySub = userProfileResolverService.resolveBySubs(
+        List.of(nullSafe(processDefinition.getCreatedBy()), nullSafe(processDefinition.getLastModifiedBy())));
+
+    ProcessDefinitionResponseDTO responseDTO = processDefinitionMapper.toResponseDTO(processDefinition, true, profilesBySub);
 
      return ResponseEntity.ok(responseDTO);
+   }
+
+   private static String nullSafe(String s) {
+     return s != null ? s : "";
    }
 
 }

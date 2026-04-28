@@ -32,13 +32,8 @@ public class UserProfileRepositoryImpl implements UserProfileRepository {
     }
 
     @Override
-    public Optional<UserProfile> findByUsername(String username) {
-        return repository.findByUsername(username).map(mapper::toModel);
-    }
-
-    @Override
-    public List<UserProfile> findByUsernameIn(Collection<String> usernames) {
-        return repository.findByUsernameIn(usernames).stream()
+    public List<UserProfile> findBySubIn(Collection<String> subs) {
+        return repository.findBySubIn(subs).stream()
             .map(mapper::toModel)
             .toList();
     }

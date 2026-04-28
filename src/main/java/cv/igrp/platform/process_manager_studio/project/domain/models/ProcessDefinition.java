@@ -2,7 +2,6 @@ package cv.igrp.platform.process_manager_studio.project.domain.models;
 
 import cv.igrp.platform.process_manager_studio.shared.application.constants.ProcessDefinitionState;
 import cv.igrp.platform.process_manager_studio.shared.domain.exceptions.IgrpResponseStatusException;
-import cv.igrp.platform.process_manager_studio.shared.domain.models.UserProfile;
 import cv.igrp.platform.process_manager_studio.shared.domain.valueobject.*;
 import lombok.Getter;
 
@@ -35,9 +34,6 @@ public class ProcessDefinition {
   private final List<ProcessArtifact> artifacts;
 
   private List<ProcessVariable> processVariables;
-
-  private UserProfile userProfileCreatedBy;
-  private UserProfile userProfileLastModifiedBy;
 
   private ProcessDefinition(ProcessDefinitionId id, ProjectId projectId, String processKey, String bpmnDiagramUrl, BpmDriagram bpmDriagram, Integer version,
                             List<ProcessArtifact> artifacts, ProcessDefinitionState state, LocalDateTime deploymentDate, String deploymentId,
@@ -269,13 +265,5 @@ public class ProcessDefinition {
 
     this.state = ProcessDefinitionState.DELETED;
 
-  }
-
-  public void resolveUserProfileCreatedBy(UserProfile userProfile) {
-    this.userProfileCreatedBy = userProfile;
-  }
-
-  public void resolveUserProfileLastModifiedBy(UserProfile userProfile) {
-    this.userProfileLastModifiedBy = userProfile;
   }
 }

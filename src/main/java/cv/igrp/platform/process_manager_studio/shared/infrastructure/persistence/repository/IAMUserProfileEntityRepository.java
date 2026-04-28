@@ -23,11 +23,7 @@ public interface IAMUserProfileEntityRepository extends
             .orElseThrow(() -> IgrpResponseStatusException.notFound("IAMUserProfileEntity not found for id: " + id));
     }
 
-    Optional<IAMUserProfileEntity> findByUsername(String username);
-
     Optional<IAMUserProfileEntity> findBySub(String sub);
 
     List<IAMUserProfileEntity> findBySubIn(Collection<String> subs);
-
-    List<IAMUserProfileEntity> findByUsernameIn(Collection<String> usernames);
 }

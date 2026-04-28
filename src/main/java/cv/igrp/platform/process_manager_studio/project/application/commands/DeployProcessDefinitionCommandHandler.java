@@ -14,6 +14,7 @@ import cv.igrp.platform.process_manager_studio.project.domain.models.ProcessArti
 import cv.igrp.platform.process_manager_studio.project.domain.repository.ProcessDefinitionRepository;
 import cv.igrp.platform.process_manager_studio.project.domain.repository.ProjectRepository;
 import cv.igrp.platform.process_manager_studio.project.infrastructure.mappers.ProcessDefinitionMapper;
+import cv.igrp.platform.process_manager_studio.shared.application.service.UserProfileResolverService;
 import cv.igrp.platform.process_manager_studio.shared.domain.exceptions.IgrpResponseStatusException;
 import cv.igrp.platform.process_manager_studio.shared.domain.valueobject.BpmDriagram;
 import cv.igrp.platform.process_manager_studio.shared.infrastructure.bpmn.BpmnProcessReader;
@@ -44,11 +45,12 @@ public class DeployProcessDefinitionCommandHandler
   private final IProcessDefinitionAdapter processDefinitionAdapter;
   private final ProcessDefinitionClient client;
   private final BpmnProcessReader bpmnProcessReader;
+  private final UserProfileResolverService userProfileResolverService;
 
   public DeployProcessDefinitionCommandHandler(ProjectRepository projectRepository,
                                                ProcessDefinitionRepository processDefinitionRepository, ProcessDefinitionMapper processDefinitionMapper,
                                                IProcessDefinitionAdapter processDefinitionAdapter, ProcessDefinitionClient client,
-                                               BpmnProcessReader bpmnProcessReader) {
+                                               BpmnProcessReader bpmnProcessReader, UserProfileResolverService userProfileResolverService) {
     this.projectRepository = projectRepository;
 
     this.processDefinitionRepository = processDefinitionRepository;
@@ -56,6 +58,7 @@ public class DeployProcessDefinitionCommandHandler
     this.processDefinitionAdapter = processDefinitionAdapter;
     this.client = client;
     this.bpmnProcessReader = bpmnProcessReader;
+    this.userProfileResolverService = userProfileResolverService;
   }
 
   @IgrpCommandHandler
@@ -173,9 +176,16 @@ public class DeployProcessDefinitionCommandHandler
 
     processDefinitionRepository.save(processDefinition);
 
-    var response = processDefinitionMapper.toResponseDTO(processDefinition, true);
+    var profilesBySub = userProfileResolverService.resolveBySubs(
+        List.of(nullSafe(processDefinition.getCreatedBy()), nullSafe(processDefinition.getLastModifiedBy())));
+
+    var response = processDefinitionMapper.toResponseDTO(processDefinition, true, profilesBySub);
     return ResponseEntity.ok(response);
 
+  }
+
+  private static String nullSafe(String s) {
+    return s != null ? s : "";
   }
 
   private static final Set<String> RESTRICTED_HEADERS = Set.of(

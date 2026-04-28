@@ -12,7 +12,5 @@ public interface UserProfileRepository {
 
     Optional<UserProfile> findBySub(String sub);
 
-    Optional<UserProfile> findByUsername(String username);
-
-    List<UserProfile> findByUsernameIn(Collection<String> usernames);
+    List<UserProfile> findBySubIn(Collection<String> subs);
 }

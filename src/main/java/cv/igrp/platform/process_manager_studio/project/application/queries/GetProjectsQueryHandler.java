@@ -5,15 +5,19 @@ import cv.igrp.framework.stereotype.IgrpQueryHandler;
 import cv.igrp.platform.process_manager_studio.project.application.dto.ProjectResponseDTO;
 import cv.igrp.platform.process_manager_studio.project.application.dto.WrapperListaProjectDTO;
 import cv.igrp.platform.process_manager_studio.project.domain.filter.ProjectFilter;
+import cv.igrp.platform.process_manager_studio.project.domain.models.ProcessDefinition;
+import cv.igrp.platform.process_manager_studio.project.domain.models.Project;
 import cv.igrp.platform.process_manager_studio.project.domain.repository.ProjectRepository;
 import cv.igrp.platform.process_manager_studio.project.infrastructure.mappers.ProjectMapper;
-import cv.igrp.platform.process_manager_studio.shared.application.service.AuditProfileResolver;
+import cv.igrp.platform.process_manager_studio.shared.application.service.UserProfileResolverService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Component
 public class GetProjectsQueryHandler implements QueryHandler<GetProjectsQuery, ResponseEntity<WrapperListaProjectDTO>>{
@@ -22,12 +26,12 @@ public class GetProjectsQueryHandler implements QueryHandler<GetProjectsQuery, R
 
   private final ProjectMapper projectMapper;
   private final ProjectRepository projectRepository;
-  private final AuditProfileResolver auditProfileResolver;
+  private final UserProfileResolverService userProfileResolverService;
 
-  public GetProjectsQueryHandler(ProjectMapper projectMapper, ProjectRepository projectRepository, AuditProfileResolver auditProfileResolver) {
+  public GetProjectsQueryHandler(ProjectMapper projectMapper, ProjectRepository projectRepository, UserProfileResolverService userProfileResolverService) {
     this.projectMapper = projectMapper;
     this.projectRepository = projectRepository;
-    this.auditProfileResolver = auditProfileResolver;
+    this.userProfileResolverService = userProfileResolverService;
   }
 
   @IgrpQueryHandler
@@ -41,10 +45,21 @@ public class GetProjectsQueryHandler implements QueryHandler<GetProjectsQuery, R
 
     var projectList = projectRepository.findAll(filter);
 
-    auditProfileResolver.resolveForProjects(projectList);
+    Set<String> subs = new HashSet<>();
+    for (Project p : projectList) {
+      addIfPresent(subs, p.getCreatedBy());
+      addIfPresent(subs, p.getLastModifiedBy());
+      if (p.getProcessDefinitions() != null) {
+        for (ProcessDefinition pd : p.getProcessDefinitions()) {
+          addIfPresent(subs, pd.getCreatedBy());
+          addIfPresent(subs, pd.getLastModifiedBy());
+        }
+      }
+    }
+    var profilesBySub = userProfileResolverService.resolveBySubs(subs);
 
     List<ProjectResponseDTO> projects = projectList.stream()
-        .map(projectMapper::toResponseDTO)
+        .map(p -> projectMapper.toResponseDTO(p, profilesBySub))
         .toList();
 
     var wrapperListaProjectDTO = new WrapperListaProjectDTO();
@@ -54,6 +69,10 @@ public class GetProjectsQueryHandler implements QueryHandler<GetProjectsQuery, R
     wrapperListaProjectDTO.setTotalElements((long) projects.size());
 
     return ResponseEntity.ok(wrapperListaProjectDTO);
+  }
+
+  private static void addIfPresent(Set<String> sink, String sub) {
+    if (sub != null && !sub.isBlank()) sink.add(sub);
   }
 
 }
