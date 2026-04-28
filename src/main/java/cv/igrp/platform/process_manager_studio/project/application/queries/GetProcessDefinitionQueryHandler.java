@@ -5,20 +5,16 @@ import cv.igrp.framework.stereotype.IgrpQueryHandler;
 import cv.igrp.platform.process_manager_studio.project.application.dto.ProcessDefinitionResponseLightDTO;
 import cv.igrp.platform.process_manager_studio.project.application.dto.WrapperListaProcessDefinitionDTO;
 import cv.igrp.platform.process_manager_studio.project.domain.filter.ProcessDefinitionFilter;
-import cv.igrp.platform.process_manager_studio.project.domain.models.ProcessDefinition;
 import cv.igrp.platform.process_manager_studio.project.domain.repository.ProcessDefinitionRepository;
 import cv.igrp.platform.process_manager_studio.project.infrastructure.mappers.ProcessDefinitionMapper;
 import cv.igrp.platform.process_manager_studio.shared.application.constants.ProcessDefinitionState;
-import cv.igrp.platform.process_manager_studio.shared.application.service.UserProfileResolverService;
-import cv.igrp.platform.process_manager_studio.shared.domain.models.UserProfile;
+import cv.igrp.platform.process_manager_studio.shared.application.service.AuditProfileResolver;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Stream;
 
 @Component
 public class GetProcessDefinitionQueryHandler implements QueryHandler<GetProcessDefinitionQuery, ResponseEntity<WrapperListaProcessDefinitionDTO>>{
@@ -27,12 +23,12 @@ public class GetProcessDefinitionQueryHandler implements QueryHandler<GetProcess
 
   private final ProcessDefinitionRepository processDefinitionRepository;
   private final ProcessDefinitionMapper processDefinitionMapper;
-  private final UserProfileResolverService userProfileResolverService;
+  private final AuditProfileResolver auditProfileResolver;
 
-  public GetProcessDefinitionQueryHandler(ProcessDefinitionRepository processDefinitionRepository, ProcessDefinitionMapper processDefinitionMapper, UserProfileResolverService userProfileResolverService) {
+  public GetProcessDefinitionQueryHandler(ProcessDefinitionRepository processDefinitionRepository, ProcessDefinitionMapper processDefinitionMapper, AuditProfileResolver auditProfileResolver) {
     this.processDefinitionRepository = processDefinitionRepository;
     this.processDefinitionMapper = processDefinitionMapper;
-    this.userProfileResolverService = userProfileResolverService;
+    this.auditProfileResolver = auditProfileResolver;
   }
 
   @IgrpQueryHandler
@@ -53,15 +49,7 @@ public class GetProcessDefinitionQueryHandler implements QueryHandler<GetProcess
 
     var pdList = processDefinitionRepository.findAll(filter);
 
-    var usernames = pdList.stream()
-        .flatMap(pd -> Stream.of(pd.getCreatedBy(), pd.getLastModifiedBy()))
-        .filter(u -> u != null && !u.isBlank())
-        .distinct()
-        .toList();
-
-    Map<String, UserProfile> profiles = userProfileResolverService.resolveDomainByUsernames(usernames);
-
-    pdList.forEach(pd -> applyProfiles(pd, profiles));
+    auditProfileResolver.resolveForProcessDefinitions(pdList);
 
     List<ProcessDefinitionResponseLightDTO> items = pdList.stream()
         .map(processDefinitionMapper::toResponseDTOLight)
@@ -74,15 +62,6 @@ public class GetProcessDefinitionQueryHandler implements QueryHandler<GetProcess
     wrapper.setTotalElements((long) items.size());
 
     return ResponseEntity.ok(wrapper);
-  }
-
-  private void applyProfiles(ProcessDefinition pd, Map<String, UserProfile> profiles) {
-    if (pd.getCreatedBy() != null) {
-      pd.resolveUserProfileCreatedBy(profiles.get(pd.getCreatedBy()));
-    }
-    if (pd.getLastModifiedBy() != null) {
-      pd.resolveUserProfileLastModifiedBy(profiles.get(pd.getLastModifiedBy()));
-    }
   }
 
 }

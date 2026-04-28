@@ -3,19 +3,15 @@ package cv.igrp.platform.process_manager_studio.project.application.queries;
 import cv.igrp.framework.core.domain.QueryHandler;
 import cv.igrp.framework.stereotype.IgrpQueryHandler;
 import cv.igrp.platform.process_manager_studio.project.application.dto.ProcessDefinitionResponseDTO;
-import cv.igrp.platform.process_manager_studio.project.domain.models.ProcessDefinition;
 import cv.igrp.platform.process_manager_studio.project.domain.repository.ProcessDefinitionRepository;
 import cv.igrp.platform.process_manager_studio.project.infrastructure.mappers.ProcessDefinitionMapper;
-import cv.igrp.platform.process_manager_studio.shared.application.service.UserProfileResolverService;
+import cv.igrp.platform.process_manager_studio.shared.application.service.AuditProfileResolver;
 import cv.igrp.platform.process_manager_studio.shared.domain.exceptions.IgrpResponseStatusException;
-import cv.igrp.platform.process_manager_studio.shared.domain.models.UserProfile;
 import cv.igrp.platform.process_manager_studio.shared.domain.valueobject.ProcessDefinitionId;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
-
-import java.util.Map;
 
 @Component
 public class GetProcessDefinitionByIdQueryHandler implements QueryHandler<GetProcessDefinitionByIdQuery, ResponseEntity<ProcessDefinitionResponseDTO>>{
@@ -25,12 +21,12 @@ public class GetProcessDefinitionByIdQueryHandler implements QueryHandler<GetPro
 
   private final ProcessDefinitionRepository processDefinitionRepository;
   private final ProcessDefinitionMapper processDefinitionMapper;
-  private final UserProfileResolverService userProfileResolverService;
+  private final AuditProfileResolver auditProfileResolver;
 
-  public GetProcessDefinitionByIdQueryHandler(ProcessDefinitionRepository processDefinitionRepository, ProcessDefinitionMapper processDefinitionMapper, UserProfileResolverService userProfileResolverService) {
+  public GetProcessDefinitionByIdQueryHandler(ProcessDefinitionRepository processDefinitionRepository, ProcessDefinitionMapper processDefinitionMapper, AuditProfileResolver auditProfileResolver) {
     this.processDefinitionRepository = processDefinitionRepository;
     this.processDefinitionMapper = processDefinitionMapper;
-    this.userProfileResolverService = userProfileResolverService;
+    this.auditProfileResolver = auditProfileResolver;
   }
 
   @IgrpQueryHandler
@@ -41,21 +37,9 @@ public class GetProcessDefinitionByIdQueryHandler implements QueryHandler<GetPro
         .orElseThrow(() ->
             IgrpResponseStatusException.notFound("Process Definition not found with id: " + processDefinitionId.identifier().value()));
 
-    resolveAuditProfiles(processDefinition);
+    auditProfileResolver.resolveForProcessDefinition(processDefinition);
 
     return ResponseEntity.ok(processDefinitionMapper.toResponseDTO(processDefinition, true));
-  }
-
-  private void resolveAuditProfiles(ProcessDefinition pd) {
-    Map<String, UserProfile> profiles = userProfileResolverService.resolveDomainByUsernames(
-        pd.getCreatedBy(), pd.getLastModifiedBy()
-    );
-    if (pd.getCreatedBy() != null) {
-      pd.resolveUserProfileCreatedBy(profiles.get(pd.getCreatedBy()));
-    }
-    if (pd.getLastModifiedBy() != null) {
-      pd.resolveUserProfileLastModifiedBy(profiles.get(pd.getLastModifiedBy()));
-    }
   }
 
 }

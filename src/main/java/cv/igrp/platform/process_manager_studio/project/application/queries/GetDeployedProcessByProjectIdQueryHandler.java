@@ -9,6 +9,7 @@ import cv.igrp.platform.process_manager_studio.project.domain.models.Project;
 import cv.igrp.platform.process_manager_studio.project.domain.repository.ProjectRepository;
 import cv.igrp.platform.process_manager_studio.project.infrastructure.mappers.ProjectMapper;
 import cv.igrp.platform.process_manager_studio.shared.application.constants.ProcessDefinitionState;
+import cv.igrp.platform.process_manager_studio.shared.application.service.AuditProfileResolver;
 import cv.igrp.platform.process_manager_studio.shared.domain.exceptions.IgrpResponseStatusException;
 import cv.igrp.platform.process_manager_studio.shared.domain.valueobject.ProjectId;
 import org.slf4j.Logger;
@@ -25,11 +26,13 @@ public class GetDeployedProcessByProjectIdQueryHandler implements QueryHandler<G
 
   private final ProjectMapper projectMapper;
   private final ProjectRepository projectRepository;
+  private final AuditProfileResolver auditProfileResolver;
 
-  public GetDeployedProcessByProjectIdQueryHandler(ProjectMapper projectMapper, ProjectRepository projectRepository) {
+  public GetDeployedProcessByProjectIdQueryHandler(ProjectMapper projectMapper, ProjectRepository projectRepository, AuditProfileResolver auditProfileResolver) {
 
     this.projectMapper = projectMapper;
     this.projectRepository = projectRepository;
+    this.auditProfileResolver = auditProfileResolver;
   }
 
    @IgrpQueryHandler
@@ -66,6 +69,8 @@ public class GetDeployedProcessByProjectIdQueryHandler implements QueryHandler<G
          project.getLastModifiedDate(),
          filteredProcesses
      );
+
+     auditProfileResolver.resolveForProject(filteredProject);
 
      return ResponseEntity.ok(projectMapper.toResponseDTO(filteredProject));
   }
