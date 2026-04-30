@@ -1,4 +1,4 @@
-package cv.igrp.platform.process_manager_studio.shared.infrastructure.persistence;
+package cv.igrp.platform.process_manager_studio.shared.infrastructure.persistence.adapter;
 
 import cv.igrp.platform.process_manager_studio.shared.domain.models.UserProfile;
 import cv.igrp.platform.process_manager_studio.shared.domain.repository.UserProfileRepository;
