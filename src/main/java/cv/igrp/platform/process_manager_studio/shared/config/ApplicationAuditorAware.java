@@ -19,7 +19,7 @@ public class ApplicationAuditorAware implements AuditorAware<String> {
 
   @Override
   public Optional<String> getCurrentAuditor() {
-    return Optional.ofNullable(getCurrentSubjectName()).filter(s -> !s.isBlank());
+    return Optional.of(getCurrentSubjectName());
   }
 
   /**
