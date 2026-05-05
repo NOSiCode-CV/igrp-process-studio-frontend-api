@@ -26,6 +26,10 @@ public class ProcessDefinition {
   private LocalDateTime deploymentDate;
   private String deploymentId;
   private boolean isLatest;
+  private final String createdBy;
+  private final LocalDateTime createdDate;
+  private final String lastModifiedBy;
+  private final LocalDateTime lastModifiedDate;
 
   private final List<ProcessArtifact> artifacts;
 
@@ -33,7 +37,9 @@ public class ProcessDefinition {
 
   private ProcessDefinition(ProcessDefinitionId id, ProjectId projectId, String processKey, String bpmnDiagramUrl, BpmDriagram bpmDriagram, Integer version,
                             List<ProcessArtifact> artifacts, ProcessDefinitionState state, LocalDateTime deploymentDate, String deploymentId,
-                            String title, String description, boolean isLatest, List<ProcessVariable> ProcessVariables) {
+                            String title, String description, boolean isLatest,
+                            String createdBy, LocalDateTime createdDate, String lastModifiedBy, LocalDateTime lastModifiedDate,
+                            List<ProcessVariable> ProcessVariables) {
     this.id = Objects.requireNonNull(id, "id cannot be null");
     this.projectId = Objects.requireNonNull(projectId);
     this.processKey = processKey;
@@ -47,6 +53,10 @@ public class ProcessDefinition {
     this.title = title;
     this.description = description;
     this.isLatest = isLatest;
+    this.createdBy = createdBy;
+    this.createdDate = createdDate;
+    this.lastModifiedBy = lastModifiedBy;
+    this.lastModifiedDate = lastModifiedDate;
     this.processVariables = ProcessVariables != null ? new ArrayList<>(ProcessVariables) : new ArrayList<>();
   }
 
@@ -71,6 +81,10 @@ public class ProcessDefinition {
         title,
         description,
         false,
+        null,
+        null,
+        null,
+        null,
         null
     );
   }
@@ -95,15 +109,21 @@ public class ProcessDefinition {
         title,
         description,
         false,
+        null,
+        null,
+        null,
+        null,
         null
     );
   }
 
   public static ProcessDefinition rebuild(ProcessDefinitionId id, ProjectId projectId, String processKey, String bpmnDiagramUrl, BpmDriagram bpmDriagram, Integer version,
                                           List<ProcessArtifact> artifacts, ProcessDefinitionState state, LocalDateTime deploymentDate,
-                                          String deploymentId, String title, String description, boolean isLatest, List<ProcessVariable> processVariables) {
+                                          String deploymentId, String title, String description, boolean isLatest,
+                                          String createdBy, LocalDateTime createdDate, String lastModifiedBy, LocalDateTime lastModifiedDate,
+                                          List<ProcessVariable> processVariables) {
     return new ProcessDefinition(id, projectId, processKey, bpmnDiagramUrl, bpmDriagram, version, artifacts, state,
-        deploymentDate, deploymentId, title, description, isLatest, processVariables);
+        deploymentDate, deploymentId, title, description, isLatest, createdBy, createdDate, lastModifiedBy, lastModifiedDate, processVariables);
   }
 
 

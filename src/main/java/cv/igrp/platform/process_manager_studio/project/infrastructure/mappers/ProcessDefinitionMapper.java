@@ -6,35 +6,42 @@ import cv.igrp.platform.process_manager_studio.project.application.dto.ProcessAr
 import cv.igrp.platform.process_manager_studio.project.domain.models.ProcessDefinition;
 import cv.igrp.platform.process_manager_studio.project.domain.models.ProcessArtifact;
 import cv.igrp.platform.process_manager_studio.project.domain.models.ProcessVariable;
+import cv.igrp.platform.process_manager_studio.shared.application.dto.UserProfileDTO;
 import cv.igrp.platform.process_manager_studio.shared.domain.valueobject.BpmDriagram;
 import cv.igrp.platform.process_manager_studio.shared.domain.valueobject.ProcessDefinitionId;
 import cv.igrp.platform.process_manager_studio.shared.domain.valueobject.ProjectId;
+import cv.igrp.platform.process_manager_studio.shared.infrastructure.mapper.UserProfileMapper;
 import cv.igrp.platform.process_manager_studio.shared.infrastructure.persistence.entity.ProcessDefinitionEntity;
 import cv.igrp.platform.process_manager_studio.shared.infrastructure.persistence.entity.ProcessArtifactEntity;
 import cv.igrp.platform.process_manager_studio.shared.infrastructure.persistence.entity.ProcessVariableEntity;
 import cv.igrp.platform.process_manager_studio.shared.infrastructure.persistence.entity.ProjectEntity;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Component
 public class ProcessDefinitionMapper {
 
+  private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+  private static final DateTimeFormatter AUDIT_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+
   private final ProcessArtifactMapper projectArtifactMapper;
   private final ProcessVariableMapper processVariableMapper;
+  private final UserProfileMapper userProfileMapper;
 
-  public ProcessDefinitionMapper(ProcessArtifactMapper projectArtifactMapper, ProcessVariableMapper processVariableMapper) {
+  public ProcessDefinitionMapper(ProcessArtifactMapper projectArtifactMapper, ProcessVariableMapper processVariableMapper, UserProfileMapper userProfileMapper) {
     this.projectArtifactMapper = projectArtifactMapper;
     this.processVariableMapper = processVariableMapper;
+    this.userProfileMapper = userProfileMapper;
   }
 
   public ProcessDefinitionEntity toEntity(ProcessDefinition domain) {
     if (domain == null) return null;
-
-    //System.out.println("bpm content " +domain.getBpmDriagram()!=null ? domain.getBpmDriagram().getContent() : "sem conteudo");
 
     ProcessDefinitionEntity entity = new ProcessDefinitionEntity();
     entity.setId(domain.getId().identifier().value());
@@ -111,13 +118,15 @@ public class ProcessDefinitionMapper {
         entity.getTitle(),
         entity.getDescription(),
         entity.isLatest(),
+        entity.getCreatedBy(),
+        entity.getCreatedDate(),
+        entity.getLastModifiedBy(),
+        entity.getLastModifiedDate(),
         processVariables
     );
   }
 
-  public ProcessDefinitionResponseDTO toResponseDTO(ProcessDefinition processDefinition, boolean showBpmContent) {
-
-    DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+  public ProcessDefinitionResponseDTO toResponseDTO(ProcessDefinition processDefinition, boolean showBpmContent, Map<String, UserProfileDTO> profilesBySub) {
 
     ProcessDefinitionResponseDTO pdDto = new ProcessDefinitionResponseDTO();
     pdDto.setProcessDefinitionId(processDefinition.getId().identifier().getValueAsString());
@@ -127,13 +136,17 @@ public class ProcessDefinitionMapper {
     pdDto.setStatus(processDefinition.getState()!= null ? processDefinition.getState().getCode() : null);
     pdDto.setStatusDesc(processDefinition.getState()!= null ? processDefinition.getState().getDescription() : null);
     pdDto.setDeploymentId(processDefinition.getDeploymentId()!= null ? processDefinition.getDeploymentId() : null);
-    pdDto.setDeploymentDate(processDefinition.getDeploymentDate()!= null ? processDefinition.getDeploymentDate().format(formatter) : null);
+    pdDto.setDeploymentDate(processDefinition.getDeploymentDate()!= null ? processDefinition.getDeploymentDate().format(DATE_FORMATTER) : null);
     if (showBpmContent) {
       pdDto.setBpmFileContent(processDefinition.getBpmDriagram()!=null ? processDefinition.getBpmDriagram().content(): null);
     }
     pdDto.setTitle(processDefinition.getTitle());
     pdDto.setDescription(processDefinition.getDescription());
     pdDto.setProjectId(processDefinition.getProjectId().identifier().getValueAsString());
+    pdDto.setCreatedBy(resolveUser(profilesBySub, processDefinition.getCreatedBy()));
+    pdDto.setCreatedDate(formatAudit(processDefinition.getCreatedDate()));
+    pdDto.setLastModifiedBy(resolveUser(profilesBySub, processDefinition.getLastModifiedBy()));
+    pdDto.setLastModifiedDate(formatAudit(processDefinition.getLastModifiedDate()));
 
 
     if (processDefinition.getArtifacts() != null && !processDefinition.getArtifacts().isEmpty()) {
@@ -144,14 +157,10 @@ public class ProcessDefinitionMapper {
       pdDto.setProcessArtifacts(projectArtifactResponseDTOS);
     }
 
-
-
     return pdDto;
   }
 
-  public ProcessDefinitionResponseLightDTO toResponseDTOLight(ProcessDefinition processDefinition) {
-
-    DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+  public ProcessDefinitionResponseLightDTO toResponseDTOLight(ProcessDefinition processDefinition, Map<String, UserProfileDTO> profilesBySub) {
 
     var pdDto = new ProcessDefinitionResponseLightDTO();
     pdDto.setProcessDefinitionId(processDefinition.getId().identifier().getValueAsString());
@@ -161,12 +170,25 @@ public class ProcessDefinitionMapper {
     pdDto.setStatus(processDefinition.getState()!= null ? processDefinition.getState().getCode() : null);
     pdDto.setStatusDesc(processDefinition.getState()!= null ? processDefinition.getState().getDescription() : null);
     pdDto.setDeploymentId(processDefinition.getDeploymentId()!= null ? processDefinition.getDeploymentId() : null);
-    pdDto.setDeploymentDate(processDefinition.getDeploymentDate()!= null ? processDefinition.getDeploymentDate().format(formatter) : null);
+    pdDto.setDeploymentDate(processDefinition.getDeploymentDate()!= null ? processDefinition.getDeploymentDate().format(DATE_FORMATTER) : null);
     pdDto.setTitle(processDefinition.getTitle());
     pdDto.setDescription(processDefinition.getDescription());
     pdDto.setProjectId(processDefinition.getProjectId().identifier().getValueAsString());
+    pdDto.setCreatedBy(resolveUser(profilesBySub, processDefinition.getCreatedBy()));
+    pdDto.setCreatedDate(formatAudit(processDefinition.getCreatedDate()));
+    pdDto.setLastModifiedBy(resolveUser(profilesBySub, processDefinition.getLastModifiedBy()));
+    pdDto.setLastModifiedDate(formatAudit(processDefinition.getLastModifiedDate()));
 
     return pdDto;
+  }
+
+  private UserProfileDTO resolveUser(Map<String, UserProfileDTO> profilesBySub, String sub) {
+    UserProfileDTO found = profilesBySub != null && sub != null ? profilesBySub.get(sub) : null;
+    return found != null ? found : userProfileMapper.toDTOWithFallback(null, sub);
+  }
+
+  private static String formatAudit(LocalDateTime date) {
+    return date != null ? date.format(AUDIT_FORMATTER) : null;
   }
 
 }

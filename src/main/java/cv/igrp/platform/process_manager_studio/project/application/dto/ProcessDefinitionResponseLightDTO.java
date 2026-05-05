@@ -4,6 +4,7 @@
 package cv.igrp.platform.process_manager_studio.project.application.dto;
 
 import cv.igrp.framework.stereotype.IgrpDTO;
+import cv.igrp.platform.process_manager_studio.shared.application.dto.UserProfileDTO;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -50,5 +51,13 @@ public class ProcessDefinitionResponseLightDTO {
 
 
   private String deploymentDate ;
+
+  private UserProfileDTO createdBy;
+
+  private String createdDate;
+
+  private UserProfileDTO lastModifiedBy;
+
+  private String lastModifiedDate;
 
 }

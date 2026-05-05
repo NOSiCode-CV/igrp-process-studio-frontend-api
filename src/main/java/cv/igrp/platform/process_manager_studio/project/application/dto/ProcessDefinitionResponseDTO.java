@@ -4,6 +4,7 @@
 package cv.igrp.platform.process_manager_studio.project.application.dto;
 
 import cv.igrp.framework.stereotype.IgrpDTO;
+import cv.igrp.platform.process_manager_studio.shared.application.dto.UserProfileDTO;
 import jakarta.validation.*;
 import jakarta.validation.constraints.*;
 import lombok.Data;
@@ -60,5 +61,13 @@ public class ProcessDefinitionResponseDTO  {
 
   @Valid
   private List<ProcessArtifactResponseDTO> processArtifacts = new ArrayList<>();
+
+  private UserProfileDTO createdBy;
+
+  private String createdDate;
+
+  private UserProfileDTO lastModifiedBy;
+
+  private String lastModifiedDate;
 
 }
