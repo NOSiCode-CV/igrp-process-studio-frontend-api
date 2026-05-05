@@ -27,7 +27,6 @@ import java.util.stream.Collectors;
 @Component
 public class ProcessDefinitionMapper {
 
-  private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy");
   private static final DateTimeFormatter AUDIT_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
   private final ProcessArtifactMapper projectArtifactMapper;
@@ -136,7 +135,7 @@ public class ProcessDefinitionMapper {
     pdDto.setStatus(processDefinition.getState()!= null ? processDefinition.getState().getCode() : null);
     pdDto.setStatusDesc(processDefinition.getState()!= null ? processDefinition.getState().getDescription() : null);
     pdDto.setDeploymentId(processDefinition.getDeploymentId()!= null ? processDefinition.getDeploymentId() : null);
-    pdDto.setDeploymentDate(processDefinition.getDeploymentDate()!= null ? processDefinition.getDeploymentDate().format(DATE_FORMATTER) : null);
+    pdDto.setDeploymentDate(processDefinition.getDeploymentDate()!= null ? processDefinition.getDeploymentDate().format(AUDIT_FORMATTER) : null);
     if (showBpmContent) {
       pdDto.setBpmFileContent(processDefinition.getBpmDriagram()!=null ? processDefinition.getBpmDriagram().content(): null);
     }
@@ -170,7 +169,7 @@ public class ProcessDefinitionMapper {
     pdDto.setStatus(processDefinition.getState()!= null ? processDefinition.getState().getCode() : null);
     pdDto.setStatusDesc(processDefinition.getState()!= null ? processDefinition.getState().getDescription() : null);
     pdDto.setDeploymentId(processDefinition.getDeploymentId()!= null ? processDefinition.getDeploymentId() : null);
-    pdDto.setDeploymentDate(processDefinition.getDeploymentDate()!= null ? processDefinition.getDeploymentDate().format(DATE_FORMATTER) : null);
+    pdDto.setDeploymentDate(processDefinition.getDeploymentDate()!= null ? processDefinition.getDeploymentDate().format(AUDIT_FORMATTER) : null);
     pdDto.setTitle(processDefinition.getTitle());
     pdDto.setDescription(processDefinition.getDescription());
     pdDto.setProjectId(processDefinition.getProjectId().identifier().getValueAsString());
