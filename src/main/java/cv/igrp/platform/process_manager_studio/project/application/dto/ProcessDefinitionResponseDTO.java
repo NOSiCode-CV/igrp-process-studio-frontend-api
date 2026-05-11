@@ -11,6 +11,8 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 import cv.igrp.platform.process_manager_studio.project.application.dto.ProcessArtifactResponseDTO;
+
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -57,7 +59,7 @@ public class ProcessDefinitionResponseDTO  {
   private String deploymentId ;
 
 
-  private String deploymentDate ;
+  private LocalDateTime deploymentDate ;
 
   @Valid
   private List<ProcessArtifactResponseDTO> processArtifacts = new ArrayList<>();

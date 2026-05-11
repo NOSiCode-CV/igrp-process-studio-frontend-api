@@ -15,7 +15,7 @@ services:
         POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
         POSTGRES_DB: ${POSTGRES_DATABASE}
       ports:
-        - ${POSTGRES_PORT}:${POSTGRES_PORT}
+        - ${POSTGRES_PORT}:5432
       volumes:
         - postgres-data-17-studio:/var/lib/postgresql/data
       restart: unless-stopped
