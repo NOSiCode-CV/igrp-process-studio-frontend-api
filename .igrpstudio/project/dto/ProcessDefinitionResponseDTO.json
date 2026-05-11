@@ -140,7 +140,7 @@
     {
       "name": "deploymentDate",
       "objectType": "java",
-      "type": "string",
+      "type": "datetime",
       "required": false,
       "before": false,
       "after": false,

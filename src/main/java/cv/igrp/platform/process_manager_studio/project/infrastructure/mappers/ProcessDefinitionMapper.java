@@ -135,7 +135,7 @@ public class ProcessDefinitionMapper {
     pdDto.setStatus(processDefinition.getState()!= null ? processDefinition.getState().getCode() : null);
     pdDto.setStatusDesc(processDefinition.getState()!= null ? processDefinition.getState().getDescription() : null);
     pdDto.setDeploymentId(processDefinition.getDeploymentId()!= null ? processDefinition.getDeploymentId() : null);
-    pdDto.setDeploymentDate(processDefinition.getDeploymentDate()!= null ? processDefinition.getDeploymentDate().format(AUDIT_FORMATTER) : null);
+    pdDto.setDeploymentDate(processDefinition.getDeploymentDate());
     if (showBpmContent) {
       pdDto.setBpmFileContent(processDefinition.getBpmDriagram()!=null ? processDefinition.getBpmDriagram().content(): null);
     }
@@ -169,7 +169,7 @@ public class ProcessDefinitionMapper {
     pdDto.setStatus(processDefinition.getState()!= null ? processDefinition.getState().getCode() : null);
     pdDto.setStatusDesc(processDefinition.getState()!= null ? processDefinition.getState().getDescription() : null);
     pdDto.setDeploymentId(processDefinition.getDeploymentId()!= null ? processDefinition.getDeploymentId() : null);
-    pdDto.setDeploymentDate(processDefinition.getDeploymentDate()!= null ? processDefinition.getDeploymentDate().format(AUDIT_FORMATTER) : null);
+    pdDto.setDeploymentDate(processDefinition.getDeploymentDate());
     pdDto.setTitle(processDefinition.getTitle());
     pdDto.setDescription(processDefinition.getDescription());
     pdDto.setProjectId(processDefinition.getProjectId().identifier().getValueAsString());
