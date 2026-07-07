@@ -11,7 +11,7 @@ variables:
   CI_PROJECT: "igrp"
   VERSION_TAG: "$CI_COMMIT_SHORT_SHA"
   IMAGE_NAME_FULL: "$REGISTRY_URL/$CI_PROJECT/$IMAGE_NAME"
-  IMAGE_TAG: latest
+  IMAGE_TAG: pre-release
 
 stages:
   - build
@@ -19,7 +19,7 @@ stages:
 
 .build-template:
   only:
-    - master
+    - pre-release
   before_script:
     - apk add --no-cache curl bash
     - docker login -u "$BASE_REGISTRY_USERNAME" -p "$BASE_REGISTRY_PASSWORD" "$REGISTRY_URL"
@@ -35,7 +35,7 @@ build-jvm-arm64:
   tags:
     - arm64
   only:
-    - master
+    - pre-release
 
 build-jvm-amd64:
   extends: .build-template
@@ -47,7 +47,7 @@ build-jvm-amd64:
   tags:
     - nosi-runner
   only:
-    - master
+    - pre-release
 
 create-jvm-manifest:
   stage: manifest
@@ -59,4 +59,4 @@ create-jvm-manifest:
     - build-jvm-amd64
     - build-jvm-arm64
   only:
-    - master
+    - pre-release
