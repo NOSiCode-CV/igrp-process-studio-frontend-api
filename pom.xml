@@ -33,7 +33,7 @@
         </repository>
     </repositories>
     <properties>
-        <igrp.version>0.2.0-beta.1</igrp.version>
+        <igrp.version>0.2.0-beta.5</igrp.version>
         <java.version>23</java.version>
         <spring-cloud.version>2025.0.0</spring-cloud.version>
         <springdoc.version>2.8.9</springdoc.version>
@@ -111,14 +111,14 @@
         <dependency>
             <groupId>cv.igrp.framework.process.management.integration.core</groupId>
             <artifactId>igrp-framework-process-management-integration-core</artifactId>
-            <version>0.2.0-beta.1</version>
+            <version>0.2.0-beta.5</version>
         </dependency>
 
         <!-- SDK Client -->
         <dependency>
             <groupId>cv.igrp.framework.process.studio.sdk.client</groupId>
             <artifactId>igrp-framework-process-studio-sdk-client</artifactId>
-            <version>0.2.0-beta.1</version>
+            <version>0.2.0-beta.5</version>
         </dependency>
 
         <dependency>
@@ -154,7 +154,7 @@
         <dependency>
             <groupId>cv.igrp.framework</groupId>
             <artifactId>stereotype</artifactId>
-            <version>0.2.0-beta.1</version>
+            <version>0.2.0-beta.5</version>
         </dependency>
         <dependency>
             <groupId>com.github.ben-manes.caffeine</groupId>
