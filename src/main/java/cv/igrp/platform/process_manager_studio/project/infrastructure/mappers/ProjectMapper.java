@@ -1,35 +1,43 @@
 package cv.igrp.platform.process_manager_studio.project.infrastructure.mappers;
 
 import cv.igrp.platform.process_manager_studio.project.application.dto.ProcessDefinitionResponseDTO;
-import cv.igrp.platform.process_manager_studio.project.application.dto.ProcessDefinitionResponseLightDTO;
 import cv.igrp.platform.process_manager_studio.project.application.dto.ProjectResponseDTO;
 import cv.igrp.platform.process_manager_studio.project.application.dto.ProjectResponseLigthDTO;
 import cv.igrp.platform.process_manager_studio.project.domain.models.ProcessDefinition;
 import cv.igrp.platform.process_manager_studio.project.domain.models.Project;
+import cv.igrp.platform.process_manager_studio.shared.application.constants.ProcessDefinitionState;
+import cv.igrp.platform.process_manager_studio.shared.application.dto.UserProfileDTO;
 import cv.igrp.platform.process_manager_studio.shared.domain.valueobject.ProjectId;
+import cv.igrp.platform.process_manager_studio.shared.infrastructure.mapper.UserProfileMapper;
 import cv.igrp.platform.process_manager_studio.shared.infrastructure.persistence.entity.ProcessDefinitionEntity;
 import cv.igrp.platform.process_manager_studio.shared.infrastructure.persistence.entity.ProjectEntity;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Component
 public class ProjectMapper {
 
+  private static final DateTimeFormatter AUDIT_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
   private final ProcessDefinitionMapper processDefinitionMapper;
+  private final UserProfileMapper userProfileMapper;
 
-  public ProjectMapper(ProcessDefinitionMapper processDefinitionMapper) {
+  public ProjectMapper(ProcessDefinitionMapper processDefinitionMapper, UserProfileMapper userProfileMapper) {
     this.processDefinitionMapper = processDefinitionMapper;
+    this.userProfileMapper = userProfileMapper;
   }
 
   public ProjectEntity toEntity(Project domain) {
     if (domain == null) return null;
 
     ProjectEntity entity = new ProjectEntity();
-    entity.setId(domain.getId().getIdentifier().getValue());
+    entity.setId(domain.getId().identifier().value());
     entity.setCode(domain.getCode());
     entity.setName(domain.getName());
     entity.setDescription(domain.getDescription());
@@ -52,16 +60,17 @@ public class ProjectMapper {
   }
 
   public Project toDomain(ProjectEntity entity) {
+
     if (entity == null) return null;
 
-    List<ProcessDefinitionEntity> pdEntities = entity.getProcessdefinitions();
-    List<ProcessDefinition> processDefinitions = Collections.emptyList();
+    var pdEntities = entity.getProcessdefinitions();
 
-    if (pdEntities != null && !pdEntities.isEmpty()) {
-      processDefinitions = pdEntities.stream()
-          .map(processDefinitionMapper::toDomain)
-          .collect(Collectors.toList());
-    }
+    List<ProcessDefinition> processDefinitions = pdEntities == null ?
+        List.of() :
+        pdEntities.stream()
+            .filter(pdEntity -> pdEntity.getState() != ProcessDefinitionState.DELETED)
+            .map(processDefinitionMapper::toDomain)
+            .toList();
 
     return Project.rebuild(
         ProjectId.of(entity.getId()),
@@ -70,25 +79,32 @@ public class ProjectMapper {
         entity.getDescription(),
         entity.isActive(),
         entity.getAppCode(),
+        entity.getCreatedBy(),
+        entity.getCreatedDate(),
+        entity.getLastModifiedBy(),
+        entity.getLastModifiedDate(),
         processDefinitions
     );
   }
 
-  public ProjectResponseDTO toResponseDTO(Project project) {
+  public ProjectResponseDTO toResponseDTO(Project project, Map<String, UserProfileDTO> profilesBySub) {
     if (project == null) return null;
 
     var dto = new ProjectResponseDTO();
-    dto.setProjectId(project.getId().getIdentifier().getValueAsString());
+    dto.setProjectId(project.getId().identifier().getValueAsString());
     dto.setCode(project.getCode());
     dto.setName(project.getName());
     dto.setDescription(project.getDescription());
     dto.setActive(project.isActive());
     dto.setAppCode(project.getAppCode());
+    dto.setCreatedBy(resolveUser(profilesBySub, project.getCreatedBy()));
+    dto.setCreatedDate(formatDate(project.getCreatedDate()));
+    dto.setLastModifiedBy(resolveUser(profilesBySub, project.getLastModifiedBy()));
+    dto.setLastModifiedDate(formatDate(project.getLastModifiedDate()));
 
-    if (project.getProcessDefinitions() != null && !project.getProcessDefinitions().isEmpty()) {
-
-      List<ProcessDefinitionResponseDTO> processDefinitionDTOs = project.getProcessDefinitions().stream()
-          .map(pd -> processDefinitionMapper.toResponseDTO(pd, false))
+    if (project.getProcessDefinitions() != null) {
+      List<ProcessDefinitionResponseDTO> processDefinitionDTOs = project.getAllProcessAndLastestForProcessKey().stream()
+          .map(pd -> processDefinitionMapper.toResponseDTO(pd, false, profilesBySub))
           .collect(Collectors.toList());
       dto.setProcessDefinitions(processDefinitionDTOs);
     } else {
@@ -98,21 +114,24 @@ public class ProjectMapper {
     return dto;
   }
 
-  public ProjectResponseDTO toResponseDTOWithLatestProcessDeployed(Project project) {
+  public ProjectResponseDTO toResponseDTOWithLatestProcessDeployed(Project project, Map<String, UserProfileDTO> profilesBySub) {
     if (project == null) return null;
 
     var dto = new ProjectResponseDTO();
-    dto.setProjectId(project.getId().getIdentifier().getValueAsString());
+    dto.setProjectId(project.getId().identifier().getValueAsString());
     dto.setCode(project.getCode());
     dto.setName(project.getName());
     dto.setDescription(project.getDescription());
     dto.setActive(project.isActive());
     dto.setAppCode(project.getAppCode());
+    dto.setCreatedBy(resolveUser(profilesBySub, project.getCreatedBy()));
+    dto.setCreatedDate(formatDate(project.getCreatedDate()));
+    dto.setLastModifiedBy(resolveUser(profilesBySub, project.getLastModifiedBy()));
+    dto.setLastModifiedDate(formatDate(project.getLastModifiedDate()));
 
-    if (project.getProcessDefinitions() != null && !project.getProcessDefinitions().isEmpty()) {
-
+    if (project.getProcessDefinitions() != null) {
       List<ProcessDefinitionResponseDTO> processDefinitionDTOs = project.getLatestPublishedProcesses().stream()
-          .map(pd -> processDefinitionMapper.toResponseDTO(pd, false))
+          .map(pd -> processDefinitionMapper.toResponseDTO(pd, false, profilesBySub))
           .collect(Collectors.toList());
       dto.setProcessDefinitions(processDefinitionDTOs);
     } else {
@@ -123,21 +142,24 @@ public class ProjectMapper {
   }
 
 
-  public ProjectResponseLigthDTO toResponseDTOLight(Project project) {
+  public ProjectResponseLigthDTO toResponseDTOLight(Project project, Map<String, UserProfileDTO> profilesBySub) {
     if (project == null) return null;
 
     var dto = new ProjectResponseLigthDTO();
-    dto.setProjectId(project.getId().getIdentifier().getValueAsString());
+    dto.setProjectId(project.getId().identifier().getValueAsString());
     dto.setCode(project.getCode());
     dto.setName(project.getName());
     dto.setDescription(project.getDescription());
     dto.setActive(project.isActive());
     dto.setAppCode(project.getAppCode());
+    dto.setCreatedBy(resolveUser(profilesBySub, project.getCreatedBy()));
+    dto.setCreatedDate(formatDate(project.getCreatedDate()));
+    dto.setLastModifiedBy(resolveUser(profilesBySub, project.getLastModifiedBy()));
+    dto.setLastModifiedDate(formatDate(project.getLastModifiedDate()));
 
-    if (project.getProcessDefinitions() != null && !project.getProcessDefinitions().isEmpty()) {
-
+    if (project.getProcessDefinitions() != null) {
       var processDefinitionDTOs = project.getAllProcessAndLastestForProcessKey().stream()
-          .map(pd -> processDefinitionMapper.toResponseDTOLight(pd))
+          .map(pd -> processDefinitionMapper.toResponseDTOLight(pd, profilesBySub))
           .collect(Collectors.toList());
       dto.setProcessDefinitions(processDefinitionDTOs);
     } else {
@@ -147,7 +169,13 @@ public class ProjectMapper {
     return dto;
   }
 
+  private UserProfileDTO resolveUser(Map<String, UserProfileDTO> profilesBySub, String sub) {
+    UserProfileDTO found = profilesBySub != null && sub != null ? profilesBySub.get(sub) : null;
+    return found != null ? found : userProfileMapper.toDTOWithFallback(null, sub);
+  }
 
-
+  private static String formatDate(LocalDateTime date) {
+    return date != null ? date.format(AUDIT_FORMATTER) : null;
+  }
 
 }

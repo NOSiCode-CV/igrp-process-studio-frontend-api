@@ -116,10 +116,19 @@
             <version>6.3.7</version>
         </dependency>
 
+
+        <!-- Core Module -->
+        <dependency>
+            <groupId>cv.igrp.framework.process.management.integration.core</groupId>
+            <artifactId>igrp-framework-process-management-integration-core</artifactId>
+            <version>0.1.0-beta.1</version>
+        </dependency>
+
+        <!-- SDK Client -->
         <dependency>
             <groupId>cv.igrp.framework.process.studio.sdk.client</groupId>
             <artifactId>igrp-framework-process-studio-sdk-client</artifactId>
-            <version>0.0.1-SNAPSHOT</version>
+            <version>0.1.0-beta.3</version>
         </dependency>
 
         <dependency>
@@ -187,6 +196,21 @@
             <version>7.20.0</version>
         </dependency>
 
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-core</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-database-postgresql</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>io.opentelemetry.instrumentation</groupId>
+            <artifactId>opentelemetry-spring-boot-starter</artifactId>
+        </dependency>
+
     </dependencies>
     <dependencyManagement>
         <dependencies>
@@ -194,6 +218,13 @@
                 <groupId>org.springframework.cloud</groupId>
                 <artifactId>spring-cloud-dependencies</artifactId>
                 <version>${spring-cloud.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>io.opentelemetry.instrumentation</groupId>
+                <artifactId>opentelemetry-instrumentation-bom</artifactId>
+                <version>2.21.0</version>
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>

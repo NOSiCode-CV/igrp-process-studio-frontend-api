@@ -6,6 +6,7 @@ import cv.igrp.platform.process_manager_studio.shared.domain.valueobject.Process
 import cv.igrp.platform.process_manager_studio.shared.domain.valueobject.ProjectId;
 import lombok.Getter;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -21,22 +22,34 @@ public class Project {
   private String description;
   private boolean active;
   private String appCode;
+  private final String createdBy;
+  private final LocalDateTime createdDate;
+  private final String lastModifiedBy;
+  private final LocalDateTime lastModifiedDate;
 
   private final List<ProcessDefinition> processDefinitions;
 
-  private Project(ProjectId id, String code, String name, String description, boolean active, String appCode, List<ProcessDefinition> processDefinitions) {
+  private Project(ProjectId id, String code, String name, String description, boolean active, String appCode,
+                  String createdBy, LocalDateTime createdDate, String lastModifiedBy, LocalDateTime lastModifiedDate,
+                  List<ProcessDefinition> processDefinitions) {
     this.id = Objects.requireNonNull(id, "id cannot be null");
     this.code = Objects.requireNonNull(code, "oode cannot be null");
     this.name = name;
     this.description = description;
     this.active = active;
     this.appCode = appCode;
+    this.createdBy = createdBy;
+    this.createdDate = createdDate;
+    this.lastModifiedBy = lastModifiedBy;
+    this.lastModifiedDate = lastModifiedDate;
     this.processDefinitions = processDefinitions != null ? new ArrayList<>(processDefinitions) : new ArrayList<>();
   }
 
 
-  public static Project rebuild(ProjectId id, String code, String name, String description, boolean active,  String appCode, List<ProcessDefinition> processDefinitions) {
-    return new Project(id, code, name, description, active, appCode, processDefinitions);
+  public static Project rebuild(ProjectId id, String code, String name, String description, boolean active, String appCode,
+                                String createdBy, LocalDateTime createdDate, String lastModifiedBy, LocalDateTime lastModifiedDate,
+                                List<ProcessDefinition> processDefinitions) {
+    return new Project(id, code, name, description, active, appCode, createdBy, createdDate, lastModifiedBy, lastModifiedDate, processDefinitions);
   }
 
   public static Project create(String code, String name, String description, String appCode) {
@@ -53,6 +66,10 @@ public class Project {
         description,
         true,
         applicationBase,
+        null,
+        null,
+        null,
+        null,
         new ArrayList<>()
     );
   }

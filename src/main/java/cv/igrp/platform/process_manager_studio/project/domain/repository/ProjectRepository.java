@@ -15,13 +15,13 @@ public interface ProjectRepository {
 
   Optional<Project> findByIdWithLatestDeployedProcess(ProjectId id);
 
+  Optional<Project> findByIdWithLatestDeployedProcess(ProjectId id, ProjectFilter filter);
+
   Optional<Project> findByIdWithAllProcessAndLatestDeployedProcess(ProjectId id);
 
   boolean existsById(ProjectId id);
 
   Optional<Project> findByCode(String code);
-
-  List<Project> findAll();
 
   List<Project> findAll(ProjectFilter filter);
 

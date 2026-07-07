@@ -13,7 +13,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
-import org.springframework.context.annotation.Profile;
 
 import java.net.http.HttpClient;
 
@@ -45,21 +44,15 @@ public class ProcessDefinitionClientConfig {
   @Primary
   public IProcessDefinitionAdapter processDefinitionAdapter(ObjectMapper objectMapper) {
     if (processEngineBaseUrl!=null && !processEngineBaseUrl.isEmpty()) {
-      log.info("==========================================================");
-      log.info("=== SDK Client enabled ===");
-      log.info("=== URL processEngineBaseUrl: {} ===", processEngineBaseUrl);
-      log.info("==========================================================");
 
+      log.info("===URL processEngineBaseUrl: {} ===", processEngineBaseUrl);
       return ProcessDefinitionClient.builder()
           .baseUrl(processEngineBaseUrl)
           .objectMapper(objectMapper)
           .httpClient(HttpClient.newHttpClient())
           .build();
     } else {
-      log.info("==========================================================");
       log.info("=== MOCK SDK enabled ===");
-      log.info("==========================================================");
-
       return new MockProcessDefinitionClient(processDefinitionRepository);
     }
   }

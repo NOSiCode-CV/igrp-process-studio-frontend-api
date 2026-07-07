@@ -27,6 +27,9 @@ import cv.igrp.platform.process_manager_studio.project.application.dto.ProcessDe
 import cv.igrp.platform.process_manager_studio.project.application.dto.BpmDiagramDTO;
 import cv.igrp.platform.process_manager_studio.project.application.dto.WrapperListaProcessDefinitionDTO;
 import java.util.Map;
+import java.util.List;
+import cv.igrp.platform.process_manager_studio.project.application.dto.ProcessVariableRequestDTO;
+import cv.igrp.platform.process_manager_studio.project.application.dto.ProcessVariableResponseDTO;
 
 @IgrpController
 @RestController
@@ -347,6 +350,80 @@ public class ProcessDefinitionController {
        LOGGER.debug("Operation finished");
 
         return ResponseEntity.status(response.getStatusCode())
+              .headers(response.getHeaders())
+              .body(response.getBody());
+  }
+
+  @PostMapping(
+    value = "process-definitions/{processId}/variables"
+  )
+  @Operation(
+    summary = "POST method to handle operations for addVariablesToProcess",
+    description = "POST method to handle operations for addVariablesToProcess",
+    responses = {
+      @ApiResponse(
+          responseCode = "200",
+          description = "",
+          content = @Content(
+              mediaType = "application/json",
+              schema = @Schema(
+                  implementation = ProcessVariableResponseDTO.class,
+                  type = "object")
+          )
+      )
+    }
+  )
+  
+  public ResponseEntity<List<ProcessVariableResponseDTO>> addVariablesToProcess(@Valid @RequestBody List<ProcessVariableRequestDTO> addVariablesToProcessRequest
+    , @PathVariable(value = "processId") String processId)
+  {
+
+      LOGGER.debug("Operation started");
+
+      final var command = new AddVariablesToProcessCommand(addVariablesToProcessRequest, processId);
+
+       ResponseEntity<List<ProcessVariableResponseDTO>> response = commandBus.send(command);
+
+       LOGGER.debug("Operation finished");
+
+        return ResponseEntity.status(response.getStatusCode())
+              .headers(response.getHeaders())
+              .body(response.getBody());
+  }
+
+  @GetMapping(
+    value = "process-definitions/{processId}/variables"
+  )
+  @Operation(
+    summary = "GET method to handle operations for getProcessDefinitionVariables",
+    description = "GET method to handle operations for getProcessDefinitionVariables",
+    responses = {
+      @ApiResponse(
+          responseCode = "200",
+          description = "",
+          content = @Content(
+              mediaType = "application/json",
+              schema = @Schema(
+                  implementation = ProcessVariableResponseDTO.class,
+                  type = "object")
+          )
+      )
+    }
+  )
+  
+  public ResponseEntity<List<ProcessVariableResponseDTO>> getProcessDefinitionVariables(
+    @PathVariable(value = "processId") String processId)
+  {
+
+      LOGGER.debug("Operation started");
+
+      final var query = new GetProcessDefinitionVariablesQuery(processId);
+
+      ResponseEntity<List<ProcessVariableResponseDTO>> response = queryBus.handle(query);
+
+      LOGGER.debug("Operation finished");
+
+      return ResponseEntity.status(response.getStatusCode())
               .headers(response.getHeaders())
               .body(response.getBody());
   }

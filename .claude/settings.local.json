@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(./mvnw -o -q -DskipTests compile)",
+      "Bash(mvn -o -q -DskipTests compile)",
+      "Bash(mvn -o -DskipTests compile)",
+      "Bash(mvn -o -DskipTests clean compile)"
+    ]
+  }
+}

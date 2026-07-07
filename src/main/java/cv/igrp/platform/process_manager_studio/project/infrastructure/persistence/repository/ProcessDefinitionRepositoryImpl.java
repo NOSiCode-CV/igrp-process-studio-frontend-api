@@ -5,6 +5,7 @@ import cv.igrp.platform.process_manager_studio.project.domain.models.ProcessDefi
 import cv.igrp.platform.process_manager_studio.project.domain.repository.ProcessDefinitionRepository;
 import cv.igrp.platform.process_manager_studio.project.infrastructure.mappers.ProcessDefinitionMapper;
 import cv.igrp.platform.process_manager_studio.shared.application.constants.ProcessDefinitionState;
+import cv.igrp.platform.process_manager_studio.shared.domain.exceptions.IgrpResponseStatusException;
 import cv.igrp.platform.process_manager_studio.shared.domain.valueobject.ProcessDefinitionId;
 import cv.igrp.platform.process_manager_studio.shared.domain.valueobject.ProjectId;
 import cv.igrp.platform.process_manager_studio.shared.infrastructure.persistence.entity.ProcessDefinitionEntity;
@@ -30,9 +31,10 @@ public class ProcessDefinitionRepositoryImpl implements ProcessDefinitionReposit
   @Override
   public Optional<ProcessDefinition> findById(ProcessDefinitionId id) {
     if (id == null) return Optional.empty();
-    return processDefinitionEntityRepository.findById(id.getIdentifier().getValue())
+    return processDefinitionEntityRepository.findById(id.identifier().value())
         .map(processDefinitionMapper::toDomain);
   }
+
   @Transactional(readOnly = true)
   @Override
   public Optional<ProcessDefinition> findByKey(String key) {
@@ -44,6 +46,11 @@ public class ProcessDefinitionRepositoryImpl implements ProcessDefinitionReposit
   @Override
   public boolean existsByKey(String key) {
     return processDefinitionEntityRepository.existsByProcessKey(key);
+  }
+
+  @Override
+  public boolean existsByKeyAndActive(String key) {
+    return processDefinitionEntityRepository.existsByProcessKeyAndStateNot(key, ProcessDefinitionState.DELETED);
   }
 
   @Transactional(readOnly = true)
@@ -134,7 +141,7 @@ public class ProcessDefinitionRepositoryImpl implements ProcessDefinitionReposit
   @Override
   public List<ProcessDefinition> findByProjectId(ProjectId projectId) {
     if (projectId == null) return List.of();
-    return processDefinitionEntityRepository.findByProjectId_Id(projectId.getIdentifier().getValue())
+    return processDefinitionEntityRepository.findByProjectId_Id(projectId.identifier().value())
         .stream()
         .map(processDefinitionMapper::toDomain)
         .collect(Collectors.toList());
@@ -143,13 +150,14 @@ public class ProcessDefinitionRepositoryImpl implements ProcessDefinitionReposit
   @Transactional
   @Override
   public void unsetLatestForOtherVersions(String processKey, ProcessDefinitionId excludeId) {
-    processDefinitionEntityRepository.unsetLatestForOtherVersions(processKey, excludeId.getIdentifier().getValue());
+    processDefinitionEntityRepository.unsetLatestForOtherVersions(processKey, excludeId.identifier().value());
   }
 
   @Transactional
   @Override
   public ProcessDefinition save(ProcessDefinition processDefinition) {
-    if (processDefinition == null) throw new IllegalArgumentException("processDefinition cannot be null");
+    if (processDefinition == null)
+      throw new IllegalArgumentException("processDefinition cannot be null");
     var entity = processDefinitionMapper.toEntity(processDefinition);
     var savedEntity = processDefinitionEntityRepository.save(entity);
     return processDefinitionMapper.toDomain(savedEntity);
@@ -157,7 +165,19 @@ public class ProcessDefinitionRepositoryImpl implements ProcessDefinitionReposit
 
   @Override
   public void delete(ProcessDefinitionId id) {
-    // todo: Implement delete later
+
+    var uuid = id.identifier().value();
+
+    var processDefinition = processDefinitionEntityRepository.findById(uuid)
+        .orElseThrow(() ->
+            IgrpResponseStatusException.notFound("Process Definition not found with id: " + id));
+
+    if (processDefinition.getState() != ProcessDefinitionState.DRAFT)
+      throw IgrpResponseStatusException.badRequest("Can not delete a process definition that is not a DRAFT");
+
+    processDefinition.setState(ProcessDefinitionState.DELETED);
+
+    processDefinitionEntityRepository.save(processDefinition);
   }
 
   @Override

@@ -9,9 +9,7 @@ import jakarta.validation.constraints.*;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
-import cv.igrp.platform.process_manager_studio.project.application.dto.ArtifactVariableResponseDTO;
-import java.util.ArrayList;
-import java.util.List;
+
 
 @Data
 @NoArgsConstructor
@@ -19,19 +17,22 @@ import java.util.List;
 
 
 @IgrpDTO
-public class ProjectArtifactResponseDTO {
+public class ProcessVariableRequestDTO  {
 
   
   
-  private String projectArtifactId ;
-  
-  
-  private String taskKey ;
+  private String id ;
   
   
   private String name ;
   
-  @Valid
-  private List<ArtifactVariableResponseDTO> artifactVariables = new ArrayList<>();
+  
+  private String type ;
+  
+  
+  private String defaultValue ;
+  
+  
+  private boolean required ;
 
 }

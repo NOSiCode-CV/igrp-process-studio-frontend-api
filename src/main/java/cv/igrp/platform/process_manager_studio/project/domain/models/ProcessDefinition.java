@@ -2,15 +2,14 @@ package cv.igrp.platform.process_manager_studio.project.domain.models;
 
 import cv.igrp.platform.process_manager_studio.shared.application.constants.ProcessDefinitionState;
 import cv.igrp.platform.process_manager_studio.shared.domain.exceptions.IgrpResponseStatusException;
-import cv.igrp.platform.process_manager_studio.shared.domain.valueobject.ProcessDefinitionId;
-import cv.igrp.platform.process_manager_studio.shared.domain.valueobject.ProjectArtifactId;
-import cv.igrp.platform.process_manager_studio.shared.domain.valueobject.ProjectId;
-import cv.igrp.platform.process_manager_studio.shared.domain.valueobject.BpmDriagram;
+import cv.igrp.platform.process_manager_studio.shared.domain.valueobject.*;
 import lombok.Getter;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 
 @Getter
 public class ProcessDefinition {
@@ -20,19 +19,27 @@ public class ProcessDefinition {
   private String title;
   private String description;
   private String processKey;
-  private String bpmnDiagramUrl;
+  private final String bpmnDiagramUrl;
   private BpmDriagram bpmDriagram;
   private Integer version;
   private ProcessDefinitionState state;
   private LocalDateTime deploymentDate;
   private String deploymentId;
   private boolean isLatest;
+  private final String createdBy;
+  private final LocalDateTime createdDate;
+  private final String lastModifiedBy;
+  private final LocalDateTime lastModifiedDate;
 
-  private final List<ProjectArtifact> artifacts;
+  private final List<ProcessArtifact> artifacts;
+
+  private List<ProcessVariable> processVariables;
 
   private ProcessDefinition(ProcessDefinitionId id, ProjectId projectId, String processKey, String bpmnDiagramUrl, BpmDriagram bpmDriagram, Integer version,
-                            List<ProjectArtifact> artifacts, ProcessDefinitionState state, LocalDateTime deploymentDate, String deploymentId,
-                            String title, String description, boolean isLatest) {
+                            List<ProcessArtifact> artifacts, ProcessDefinitionState state, LocalDateTime deploymentDate, String deploymentId,
+                            String title, String description, boolean isLatest,
+                            String createdBy, LocalDateTime createdDate, String lastModifiedBy, LocalDateTime lastModifiedDate,
+                            List<ProcessVariable> ProcessVariables) {
     this.id = Objects.requireNonNull(id, "id cannot be null");
     this.projectId = Objects.requireNonNull(projectId);
     this.processKey = processKey;
@@ -46,6 +53,11 @@ public class ProcessDefinition {
     this.title = title;
     this.description = description;
     this.isLatest = isLatest;
+    this.createdBy = createdBy;
+    this.createdDate = createdDate;
+    this.lastModifiedBy = lastModifiedBy;
+    this.lastModifiedDate = lastModifiedDate;
+    this.processVariables = ProcessVariables != null ? new ArrayList<>(ProcessVariables) : new ArrayList<>();
   }
 
 
@@ -68,7 +80,12 @@ public class ProcessDefinition {
         null,
         title,
         description,
-        false
+        false,
+        null,
+        null,
+        null,
+        null,
+        null
     );
   }
 
@@ -91,14 +108,22 @@ public class ProcessDefinition {
         null,
         title,
         description,
-        false
+        false,
+        null,
+        null,
+        null,
+        null,
+        null
     );
   }
 
   public static ProcessDefinition rebuild(ProcessDefinitionId id, ProjectId projectId, String processKey, String bpmnDiagramUrl, BpmDriagram bpmDriagram, Integer version,
-                                          List<ProjectArtifact> artifacts, ProcessDefinitionState state, LocalDateTime deploymentDate,
-                                          String deploymentId, String title, String description, boolean isLatest) {
-    return new ProcessDefinition(id, projectId, processKey, bpmnDiagramUrl, bpmDriagram, version, artifacts, state, deploymentDate, deploymentId, title, description, isLatest);
+                                          List<ProcessArtifact> artifacts, ProcessDefinitionState state, LocalDateTime deploymentDate,
+                                          String deploymentId, String title, String description, boolean isLatest,
+                                          String createdBy, LocalDateTime createdDate, String lastModifiedBy, LocalDateTime lastModifiedDate,
+                                          List<ProcessVariable> processVariables) {
+    return new ProcessDefinition(id, projectId, processKey, bpmnDiagramUrl, bpmDriagram, version, artifacts, state,
+        deploymentDate, deploymentId, title, description, isLatest, createdBy, createdDate, lastModifiedBy, lastModifiedDate, processVariables);
   }
 
 
@@ -110,50 +135,50 @@ public class ProcessDefinition {
   }
 
 
-  public void addArtifact(ProjectArtifact artifact) {
+  public void addArtifact(ProcessArtifact artifact) {
     if (artifact == null) throw new IllegalArgumentException("Artifact cannot be null");
     this.artifacts.add(artifact);
   }
 
-  public void addArtifacts(List<ProjectArtifact> artifacts) {
+  public void addArtifacts(List<ProcessArtifact> artifacts) {
     if (artifacts == null || artifacts.isEmpty()) return;
     this.artifacts.addAll(artifacts);
   }
 
-  public void removeArtifact(ProjectArtifact artifact) {
+  public void removeArtifact(ProcessArtifact artifact) {
     this.artifacts.remove(artifact);
   }
 
-  public void updateArtifacts(List<ProjectArtifact> updatedArtifacts) {
+  public void updateArtifacts(List<ProcessArtifact> updatedArtifacts) {
     if (updatedArtifacts == null) return;
 
-    for (ProjectArtifact updatedArtifact : updatedArtifacts) {
+    for (ProcessArtifact updatedArtifact : updatedArtifacts) {
       this.artifacts.stream()
           .filter(a -> a.getId().equals(updatedArtifact.getId()))
           .findFirst()
           .ifPresent(existingArtifact ->
-                  existingArtifact.updateInfo(updatedArtifact.getTaskKey(), updatedArtifact.getName())
+                  existingArtifact.updateInfo(updatedArtifact.getTaskKey(), updatedArtifact.getName(), updatedArtifact.getFormKey())
               // Se precisar atualizar variáveis, pode chamar um método do ProjectArtifact aqui também
           );
     }
   }
 
 
-  public Optional<ProjectArtifact> getArtifactById(ProjectArtifactId id) {
+  public Optional<ProcessArtifact> getArtifactById(ProcessArtifactId id) {
     if (id == null) return Optional.empty();
     return artifacts.stream()
         .filter(artifact -> artifact.getId().equals(id))
         .findFirst();
   }
 
-  public Optional<ProjectArtifact> getArtifactByTaskKey(String taskKey) {
+  public Optional<ProcessArtifact> getArtifactByTaskKey(String taskKey) {
     if (taskKey == null || taskKey.isBlank()) return Optional.empty();
     return artifacts.stream()
         .filter(artifact -> taskKey.equals(artifact.getTaskKey()))
         .findFirst();
   }
 
-  public void replaceArtifacts(List<ProjectArtifact> newArtifacts) {
+  public void replaceArtifacts(List<ProcessArtifact> newArtifacts) {
     this.artifacts.clear();
     this.artifacts.addAll(newArtifacts);
   }
@@ -194,5 +219,51 @@ public class ProcessDefinition {
   public void updateBaseInfo(String title, String description) {
     this.title = title;
     this.description = description;
+  }
+
+  public void syncProcessVariables(List<ProcessVariable> newVariables) {
+    if (newVariables == null) return;
+
+    // Adicionar ou atualizar variáveis
+    for (ProcessVariable newVar : newVariables) {
+      addOrUpdateProcessVariable(newVar);
+    }
+
+    // Remover variáveis que não estão mais na nova lista
+    this.processVariables.removeIf(existingVar ->
+        newVariables.stream()
+            .noneMatch(newVar -> newVar.getId().equals(existingVar.getId()))
+    );
+  }
+
+  private void addOrUpdateProcessVariable(ProcessVariable variable) {
+
+    if (variable == null) return;
+    Optional<ProcessVariable> existingVarOpt = findVariableById(variable.getId());
+
+    if (existingVarOpt.isPresent()) {
+      ProcessVariable existingVar = existingVarOpt.get();
+      existingVar.updateInfo(variable.getName(), variable.getType(), variable.getDefaultValue(), variable.isRequired());
+    } else {
+      this.processVariables.add(variable);
+    }
+
+  }
+
+  private Optional<ProcessVariable> findVariableById(ProcessVariableId id) {
+    if (id == null) return Optional.empty();
+
+    return this.processVariables.stream()
+        .filter(v -> v.getId().equals(id))
+        .findFirst();
+  }
+
+  public void delete() {
+
+    if (this.getState() != ProcessDefinitionState.DRAFT)
+      throw IgrpResponseStatusException.badRequest("Can not delete a process definition that is not a DRAFT");
+
+    this.state = ProcessDefinitionState.DELETED;
+
   }
 }

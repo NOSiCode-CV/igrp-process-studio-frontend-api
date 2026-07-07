@@ -1,21 +1,26 @@
 package cv.igrp.platform.process_manager_studio.shared.security;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationFilter;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.http.*;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.oauth2.client.OAuth2AuthorizedClientProvider;
+import org.springframework.security.oauth2.client.TokenExchangeOAuth2AuthorizedClientProvider;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.oauth2.client.OAuth2AuthorizedClientProvider;
-import org.springframework.security.oauth2.client.TokenExchangeOAuth2AuthorizedClientProvider;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 
 /**
@@ -29,7 +34,7 @@ public class SecurityConfig {
     @Value("${spring.profiles.active}")
     private String activeProfile;
 
-    @Value("${auth.jwt.issuer}")
+    @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}")
     private String jwtIssuer;
 
     /**
@@ -41,7 +46,7 @@ public class SecurityConfig {
      * @throws Exception if an error occurs while configuring the security
      */
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, IAMUserProfileSyncFilter iamUserProfileSyncFilter) throws Exception {
 
         /*
           Creates and configures a CORS filter.
@@ -63,12 +68,12 @@ public class SecurityConfig {
           return configuration;
         }));
 
-        if ("development".equals(activeProfile) || "staging".equals(activeProfile)) {
+        /*if ("development".equals(activeProfile) || "staging".equals(activeProfile)) {
             // Disable security in development mode
             http.csrf(AbstractHttpConfigurer::disable); // Disable CSRF protection
             http.authorizeHttpRequests(auth -> auth.anyRequest().permitAll());
             return http.build();
-        }
+        }*/
 
         // Configure OAuth2 Resource Server to use JWT tokens for authentication
         http.oauth2ResourceServer((oauth2ResourceServer) -> oauth2ResourceServer
@@ -88,6 +93,8 @@ public class SecurityConfig {
 
         // Set session management to stateless (no session created for API requests)
         http.sessionManagement(t -> t.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
+
+      http.addFilterBefore(iamUserProfileSyncFilter, AuthorizationFilter.class);
 
         return http.build();
     }
@@ -125,6 +132,13 @@ public class SecurityConfig {
      *
      * @return An instance of TokenExchangeOAuth2AuthorizedClientProvider.
     */
+    @Bean
+    public FilterRegistrationBean<IAMUserProfileSyncFilter> iamUserProfileSyncFilterRegistration(IAMUserProfileSyncFilter filter) {
+        var registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(true);
+        return registration;
+    }
+
     @Bean
     public OAuth2AuthorizedClientProvider tokenExchange() {
         return new TokenExchangeOAuth2AuthorizedClientProvider();

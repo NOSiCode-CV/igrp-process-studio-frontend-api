@@ -13,13 +13,13 @@ import jakarta.validation.constraints.NotBlank;
 import cv.igrp.platform.process_manager_studio.shared.application.constants.ProcessDefinitionState;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.ArrayList;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
 @Audited
 @Getter
 @Setter
-@ToString
 @IgrpEntity
 @Entity
 @NoArgsConstructor
@@ -79,7 +79,14 @@ public class ProcessDefinitionEntity extends AuditEntity {
 
   @OneToMany(mappedBy = "procesDefinitionId", fetch = FetchType.LAZY, cascade = { CascadeType.ALL }, orphanRemoval = true)
     @OnDelete(action = OnDeleteAction.SET_NULL)
-private List<ProjectArtifactEntity> artifacts;   @ManyToOne(fetch = FetchType.LAZY)
+private List<ProcessArtifactEntity> artifacts = new ArrayList<>();
+
+
+  @OneToMany(mappedBy = "procesDefinitionId", fetch = FetchType.LAZY, cascade = { CascadeType.ALL }, orphanRemoval = true)
+    @OnDelete(action = OnDeleteAction.SET_NULL)
+private List<ProcessVariableEntity> processVariables = new ArrayList<>();
+
+  @ManyToOne(fetch = FetchType.LAZY)
    @JoinColumn(name = "project_id")
    private ProjectEntity projectId;
 

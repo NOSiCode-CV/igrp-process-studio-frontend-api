@@ -1,43 +1,30 @@
 package cv.igrp.platform.process_manager_studio.project.application.commands;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.dataformat.xml.XmlMapper;
 import cv.igrp.framework.core.domain.CommandHandler;
 import cv.igrp.framework.stereotype.IgrpCommandHandler;
 import cv.igrp.platform.process_manager_studio.project.application.dto.ProcessDefinitionResponseDTO;
 import cv.igrp.platform.process_manager_studio.project.domain.models.ArtifactVariable;
 import cv.igrp.platform.process_manager_studio.project.domain.models.ProcessDefinition;
-import cv.igrp.platform.process_manager_studio.project.domain.models.ProjectArtifact;
+import cv.igrp.platform.process_manager_studio.project.domain.models.ProcessArtifact;
 import cv.igrp.platform.process_manager_studio.project.domain.repository.ProcessDefinitionRepository;
-import cv.igrp.platform.process_manager_studio.project.domain.repository.ProjectRepository;
 import cv.igrp.platform.process_manager_studio.project.infrastructure.mappers.ProcessDefinitionMapper;
+import cv.igrp.platform.process_manager_studio.shared.application.dto.UserProfileDTO;
 import cv.igrp.platform.process_manager_studio.shared.domain.exceptions.IgrpResponseStatusException;
-import cv.igrp.platform.process_manager_studio.shared.domain.valueobject.ProcessDefinitionId;
-import cv.igrp.platform.process_manager_studio.shared.domain.valueobject.ProjectId;
+import cv.igrp.platform.process_manager_studio.shared.domain.models.UserProfile;
+import cv.igrp.platform.process_manager_studio.shared.domain.repository.UserProfileRepository;
 import cv.igrp.platform.process_manager_studio.shared.domain.valueobject.BpmDriagram;
 import cv.igrp.platform.process_manager_studio.shared.infrastructure.bpmn.BpmnProcessReader;
 import cv.igrp.platform.process_manager_studio.shared.infrastructure.bpmn.ParsedProcess;
-import org.camunda.bpm.model.bpmn.Bpmn;
-import org.camunda.bpm.model.bpmn.BpmnModelInstance;
-import org.camunda.bpm.model.bpmn.instance.ExtensionElements;
-import org.camunda.bpm.model.bpmn.instance.Process;
-import org.camunda.bpm.model.bpmn.instance.UserTask;
-import org.camunda.bpm.model.bpmn.instance.camunda.CamundaFormData;
-import org.camunda.bpm.model.bpmn.instance.camunda.CamundaFormField;
-import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Component;
+import cv.igrp.platform.process_manager_studio.shared.infrastructure.mapper.UserProfileMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Component;
 
-import javax.xml.transform.OutputKeys;
-import javax.xml.transform.Transformer;
-import javax.xml.transform.TransformerFactory;
-import javax.xml.transform.stream.StreamResult;
-import javax.xml.transform.stream.StreamSource;
-import java.io.*;
-import java.nio.charset.StandardCharsets;
-import java.util.Collection;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Component
 public class DiagramEditorProcessDefinitionCommandHandler implements CommandHandler<DiagramEditorProcessDefinitionCommand, ResponseEntity<ProcessDefinitionResponseDTO>> {
@@ -48,12 +35,18 @@ public class DiagramEditorProcessDefinitionCommandHandler implements CommandHand
   private final ProcessDefinitionRepository processDefinitionRepository;
   private final ProcessDefinitionMapper processDefinitionMapper;
   private final BpmnProcessReader bpmnProcessReader;
+  private final UserProfileRepository userProfileRepository;
+  private final UserProfileMapper userProfileMapper;
 
-  public DiagramEditorProcessDefinitionCommandHandler(ProcessDefinitionRepository processDefinitionRepository, ProcessDefinitionMapper processDefinitionMapper, BpmnProcessReader bpmnProcessReader) {
+  public DiagramEditorProcessDefinitionCommandHandler(ProcessDefinitionRepository processDefinitionRepository, ProcessDefinitionMapper processDefinitionMapper,
+                                                      BpmnProcessReader bpmnProcessReader,
+                                                      UserProfileRepository userProfileRepository, UserProfileMapper userProfileMapper) {
 
     this.processDefinitionRepository = processDefinitionRepository;
     this.processDefinitionMapper = processDefinitionMapper;
     this.bpmnProcessReader = bpmnProcessReader;
+    this.userProfileRepository = userProfileRepository;
+    this.userProfileMapper = userProfileMapper;
   }
 
 
@@ -63,6 +56,8 @@ public class DiagramEditorProcessDefinitionCommandHandler implements CommandHand
     var contentDto = command.getBpmdiagram().getContent(); // todo, method to clean xml, remove space, and enter space.
 
     ParsedProcess parsedProcess = bpmnProcessReader.readFromXml(contentDto);
+
+    LOGGER.debug("parsedProcess : {}", parsedProcess);
 
     LOGGER.debug("content : {}", contentDto);
 
@@ -84,9 +79,25 @@ public class DiagramEditorProcessDefinitionCommandHandler implements CommandHand
     }
 
     if (parsedProcess.getUserTasks() != null && !parsedProcess.getUserTasks().isEmpty()) {
-      // Processa user tasks e adiciona artifacts e variáveis
       for (var userTask : parsedProcess.getUserTasks()) {
-        var artifact = ProjectArtifact.create(processDefinition.getId(), userTask.getId(), userTask.getName());
+        ProcessArtifact artifact;
+        if (userTask.isSubProcessTask()) {
+          artifact = ProcessArtifact.createFromSubProcess(
+              processDefinition.getId(),
+              userTask.getId(),
+              userTask.getName(),
+              userTask.getFormKey(),
+              userTask.getSubProcessId(),
+              userTask.getSubProcessName()
+          );
+        } else {
+          artifact = ProcessArtifact.create(
+              processDefinition.getId(),
+              userTask.getId(),
+              userTask.getName(),
+              userTask.getFormKey()
+          );
+        }
 
         if (userTask.getVariables() != null && !userTask.getVariables().isEmpty()) {
           LOGGER.debug("Adding variables to artifact: {}", artifact.getId());
@@ -107,12 +118,26 @@ public class DiagramEditorProcessDefinitionCommandHandler implements CommandHand
       }
     }
 
+
+
     processDefinitionRepository.save(processDefinition);
 
-    var response = processDefinitionMapper.toResponseDTO(processDefinition, true);
+    Set<String> subs = new HashSet<>();
+    addIfPresent(subs, processDefinition.getCreatedBy());
+    addIfPresent(subs, processDefinition.getLastModifiedBy());
+
+    Map<String, UserProfileDTO> profilesBySub = subs.isEmpty() ? Map.of()
+        : userProfileRepository.findBySubIn(subs).stream()
+            .collect(Collectors.toMap(UserProfile::getSub, userProfileMapper::toDTO));
+
+    var response = processDefinitionMapper.toResponseDTO(processDefinition, true, profilesBySub);
     return ResponseEntity.ok(response);
 
 
+  }
+
+  private static void addIfPresent(Set<String> sink, String sub) {
+    if (sub != null && !sub.isBlank()) sink.add(sub);
   }
 
 }

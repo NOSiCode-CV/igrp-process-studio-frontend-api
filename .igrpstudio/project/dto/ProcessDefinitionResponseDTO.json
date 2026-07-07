@@ -78,7 +78,7 @@
       "primaryKey": false
     },
     {
-      "name": "descripiton",
+      "name": "description",
       "objectType": "java",
       "type": "string",
       "required": false,
@@ -140,6 +140,45 @@
     {
       "name": "deploymentDate",
       "objectType": "java",
+      "type": "datetime",
+      "required": false,
+      "before": false,
+      "after": false,
+      "positive": false,
+      "isEmail": false,
+      "isUrl": false,
+      "primaryKey": false
+    },
+    {
+      "name": "processArtifacts",
+      "objectType": "dto",
+      "type": "ProcessArtifactResponse",
+      "required": false,
+      "before": false,
+      "after": false,
+      "positive": false,
+      "isEmail": false,
+      "isUrl": false,
+      "primaryKey": false,
+      "collectionType": "list",
+      "module": "project"
+    },
+    {
+      "name": "createdBy",
+      "objectType": "dto",
+      "type": "UserProfile",
+      "required": false,
+      "before": false,
+      "after": false,
+      "positive": false,
+      "isEmail": false,
+      "isUrl": false,
+      "primaryKey": false,
+      "module": "shared"
+    },
+    {
+      "name": "createdDate",
+      "objectType": "java",
       "type": "string",
       "required": false,
       "before": false,
@@ -150,9 +189,9 @@
       "primaryKey": false
     },
     {
-      "name": "projectArtifacts",
+      "name": "lastModifiedBy",
       "objectType": "dto",
-      "type": "ProjectArtifactResponse",
+      "type": "UserProfile",
       "required": false,
       "before": false,
       "after": false,
@@ -160,8 +199,19 @@
       "isEmail": false,
       "isUrl": false,
       "primaryKey": false,
-      "collectionType": "list",
-      "module": "project"
+      "module": "shared"
+    },
+    {
+      "name": "lastModifiedDate",
+      "objectType": "java",
+      "type": "string",
+      "required": false,
+      "before": false,
+      "after": false,
+      "positive": false,
+      "isEmail": false,
+      "isUrl": false,
+      "primaryKey": false
     }
   ],
   "id": "wsck03nbt4"

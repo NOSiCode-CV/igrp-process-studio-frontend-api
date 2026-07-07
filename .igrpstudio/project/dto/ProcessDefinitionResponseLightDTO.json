@@ -66,7 +66,7 @@
       "primaryKey": false
     },
     {
-      "name": "descripiton",
+      "name": "description",
       "objectType": "java",
       "type": "string",
       "required": false,
@@ -127,6 +127,56 @@
     },
     {
       "name": "deploymentDate",
+      "objectType": "java",
+      "type": "datetime",
+      "required": false,
+      "before": false,
+      "after": false,
+      "positive": false,
+      "isEmail": false,
+      "isUrl": false,
+      "primaryKey": false
+    },
+    {
+      "name": "createdBy",
+      "objectType": "dto",
+      "type": "UserProfile",
+      "required": false,
+      "before": false,
+      "after": false,
+      "positive": false,
+      "isEmail": false,
+      "isUrl": false,
+      "primaryKey": false,
+      "module": "shared"
+    },
+    {
+      "name": "createdDate",
+      "objectType": "java",
+      "type": "string",
+      "required": false,
+      "before": false,
+      "after": false,
+      "positive": false,
+      "isEmail": false,
+      "isUrl": false,
+      "primaryKey": false
+    },
+    {
+      "name": "lastModifiedBy",
+      "objectType": "dto",
+      "type": "UserProfile",
+      "required": false,
+      "before": false,
+      "after": false,
+      "positive": false,
+      "isEmail": false,
+      "isUrl": false,
+      "primaryKey": false,
+      "module": "shared"
+    },
+    {
+      "name": "lastModifiedDate",
       "objectType": "java",
       "type": "string",
       "required": false,

@@ -11,39 +11,39 @@ import org.hibernate.envers.Audited;
 import java.util.UUID;
 import jakarta.validation.constraints.NotBlank;
 import java.util.List;
-import org.hibernate.annotations.OnDelete;
-import org.hibernate.annotations.OnDeleteAction;
 
 @Audited
 @Getter
 @Setter
-@ToString
 @IgrpEntity
 @Entity
 @NoArgsConstructor
 @AllArgsConstructor
-@Table(name = "t_project_artifact")
-public class ProjectArtifactEntity extends AuditEntity {
+@Table(name = "t_process_variable")
+public class ProcessVariableEntity extends AuditEntity {
 
     @Id
     @Column(name = "id", unique = true, nullable = false)
     private UUID id;
 
-
-    @NotBlank(message = "taskKey is mandatory")
-    @Column(name="task_key", nullable = false)
-    private String taskKey;
-
-
-    @Column(name="name")
+  
+    @NotBlank(message = "name is mandatory")
+    @Column(name="name", nullable = false)
     private String name;
 
+  
+    @Column(name="type")
+    private String type;
 
+  
+    @Column(name="default_value")
+    private String defaultValue;
 
+  
+    @Column(name="is_required")
+    private boolean isRequired;
 
-  @OneToMany(mappedBy = "projectArtifactId", fetch = FetchType.LAZY, cascade = { CascadeType.ALL }, orphanRemoval = true)
-    @OnDelete(action = OnDeleteAction.SET_NULL)
-private List<ArtifactVariableEntity> variables;   @ManyToOne(fetch = FetchType.LAZY)
+     @ManyToOne(fetch = FetchType.LAZY)
    @JoinColumn(name = "proces_definition_id")
    private ProcessDefinitionEntity procesDefinitionId;
 
