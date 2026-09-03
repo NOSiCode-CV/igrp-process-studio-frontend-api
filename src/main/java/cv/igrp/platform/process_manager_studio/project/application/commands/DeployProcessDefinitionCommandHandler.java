@@ -12,7 +12,6 @@ import cv.igrp.platform.process_manager_studio.project.domain.models.ArtifactVar
 import cv.igrp.platform.process_manager_studio.project.domain.models.ProcessDefinition;
 import cv.igrp.platform.process_manager_studio.project.domain.models.ProcessArtifact;
 import cv.igrp.platform.process_manager_studio.project.domain.repository.ProcessDefinitionRepository;
-import cv.igrp.platform.process_manager_studio.project.domain.repository.ProjectRepository;
 import cv.igrp.platform.process_manager_studio.project.infrastructure.mappers.ProcessDefinitionMapper;
 import cv.igrp.platform.process_manager_studio.shared.application.dto.UserProfileDTO;
 import cv.igrp.platform.process_manager_studio.shared.domain.exceptions.IgrpResponseStatusException;
@@ -41,7 +40,6 @@ public class DeployProcessDefinitionCommandHandler
 
   private static final Logger LOGGER = LoggerFactory.getLogger(DeployProcessDefinitionCommandHandler.class);
 
-  private final ProjectRepository projectRepository;
   private final ProcessDefinitionRepository processDefinitionRepository;
   private final ProcessDefinitionMapper processDefinitionMapper;
 
@@ -51,13 +49,13 @@ public class DeployProcessDefinitionCommandHandler
   private final UserProfileRepository userProfileRepository;
   private final UserProfileMapper userProfileMapper;
 
-  public DeployProcessDefinitionCommandHandler(ProjectRepository projectRepository,
-                                               ProcessDefinitionRepository processDefinitionRepository, ProcessDefinitionMapper processDefinitionMapper,
-                                               IProcessDefinitionAdapter processDefinitionAdapter, ProcessDefinitionClient client,
+  public DeployProcessDefinitionCommandHandler(ProcessDefinitionRepository processDefinitionRepository,
+                                               ProcessDefinitionMapper processDefinitionMapper,
+                                               IProcessDefinitionAdapter processDefinitionAdapter,
+                                               ProcessDefinitionClient client,
                                                BpmnProcessReader bpmnProcessReader,
-                                               UserProfileRepository userProfileRepository, UserProfileMapper userProfileMapper) {
-    this.projectRepository = projectRepository;
-
+                                               UserProfileRepository userProfileRepository,
+                                               UserProfileMapper userProfileMapper) {
     this.processDefinitionRepository = processDefinitionRepository;
     this.processDefinitionMapper = processDefinitionMapper;
     this.processDefinitionAdapter = processDefinitionAdapter;
@@ -138,7 +136,6 @@ public class DeployProcessDefinitionCommandHandler
     }
 
     String fileName = processDefinition.getProcessKey().concat(".bpmn20.xml");
-    String applicationBase = projectRepository.getApplicationBaseByProjectId(processDefinition.getProjectId());
     String sanitizedContent = bpmnProcessReader.sanitizeBpmnXml(content);
     IgrpProcessDefinitionRepresentation definitionToDeploy = IgrpProcessDefinitionRepresentation.builder()
 
@@ -148,7 +145,6 @@ public class DeployProcessDefinitionCommandHandler
         .resourceName(fileName)
         .bpmnXml(sanitizedContent)
         .bpmnSourceType(BpmnSourceType.INLINE_XML)
-        .applicationBase(applicationBase)
         .build();
 
     LOGGER.info("Attempting to deploy process with key: {}", definitionToDeploy.getKey());

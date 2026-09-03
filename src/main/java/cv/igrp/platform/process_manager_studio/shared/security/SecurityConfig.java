@@ -18,7 +18,6 @@ import org.springframework.security.oauth2.client.TokenExchangeOAuth2AuthorizedC
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
-import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.web.cors.CorsConfiguration;
@@ -46,7 +45,7 @@ public class SecurityConfig {
      * @throws Exception if an error occurs while configuring the security
      */
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, IAMUserProfileSyncFilter iamUserProfileSyncFilter) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, IAMUserProfileSyncFilter iamUserProfileSyncFilter, JwtAuthenticationConverter jwtAuthenticationConverter) throws Exception {
 
         /*
           Creates and configures a CORS filter.
@@ -77,7 +76,7 @@ public class SecurityConfig {
 
         // Configure OAuth2 Resource Server to use JWT tokens for authentication
         http.oauth2ResourceServer((oauth2ResourceServer) -> oauth2ResourceServer
-                .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()))
+                .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter))
         );
 
         // Configure authorization rules and policy enforcement
@@ -97,19 +96,6 @@ public class SecurityConfig {
       http.addFilterBefore(iamUserProfileSyncFilter, AuthorizationFilter.class);
 
         return http.build();
-    }
-
-    /**
-     * Configures a JWT authentication converter that extracts roles from the JWT and assigns them to authorities.
-     *
-     * @return the {@link JwtAuthenticationConverter} used to convert JWT tokens to Spring Security authentication
-     */
-    @Bean
-    public JwtAuthenticationConverter jwtAuthenticationConverter() {
-        var converter = new JwtAuthenticationConverter();
-        var grantedAuthoritiesConverter = new JwtGrantedAuthoritiesConverter();
-        converter.setJwtGrantedAuthoritiesConverter(grantedAuthoritiesConverter);
-        return converter;
     }
 
     /**

@@ -4,6 +4,7 @@ import cv.igrp.platform.process_manager_studio.shared.config.ApplicationAuditorA
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.ComponentScan;
 import org.springframework.data.auditing.DateTimeProvider;
 import org.springframework.data.domain.AuditorAware;
 import org.springframework.data.jpa.repository.config.EnableJpaAuditing;
@@ -11,6 +12,8 @@ import org.springframework.data.jpa.repository.config.EnableJpaAuditing;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
+
+@ComponentScan(basePackages = "cv.igrp")
 @SpringBootApplication
 @EnableJpaAuditing(auditorAwareRef = "auditAware", dateTimeProviderRef = "auditDateTimeProvider")
 public class IgrpPlatformProcessManagerStudioApplication {
@@ -27,4 +30,5 @@ public class IgrpPlatformProcessManagerStudioApplication {
   public static void main(String[] args) {
     SpringApplication.run(IgrpPlatformProcessManagerStudioApplication.class, args);
   }
+
 }
